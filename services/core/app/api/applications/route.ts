@@ -10,6 +10,7 @@ interface ApplicationRow {
   id: string;
   candidate_id: string;
   candidate_name: string;
+  candidate_email: string;
   job_id: string;
   job_title: string;
   stage: string;
@@ -23,6 +24,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const stage = url.searchParams.get("stage");
   const jobId = url.searchParams.get("job_id");
+  const candidateId = url.searchParams.get("candidate_id");
   const include = url.searchParams.get("include");
   // A negative limit or offset would make Postgres fail with a 500, so keep both in range.
   const limit = Math.min(
@@ -39,6 +41,13 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
   }
 
+  if (candidateId !== null && !UUID_PATTERN.test(candidateId)) {
+    return NextResponse.json(
+      { error: { code: "VALIDATION", message: "candidate_id must be a valid UUID" } },
+      { status: 400 },
+    );
+  }
+
   const params: unknown[] = [companyId];
   let where = "a.company_id = $1";
   if (stage) {
@@ -49,13 +58,17 @@ export async function GET(request: Request): Promise<NextResponse> {
     params.push(jobId);
     where += ` AND a.job_id = $${params.length}`;
   }
+  if (candidateId) {
+    params.push(candidateId);
+    where += ` AND a.candidate_id = $${params.length}`;
+  }
   params.push(limit, offset);
   const limitIndex = params.length - 1;
   const offsetIndex = params.length;
 
   // The joins repeat the company_id match so a row from another company can never leak in.
   const result = await pool.query<ApplicationRow>(
-    `SELECT a.id, a.candidate_id, c.name AS candidate_name, a.job_id, j.title AS job_title,
+    `SELECT a.id, a.candidate_id, c.name AS candidate_name, c.email AS candidate_email, a.job_id, j.title AS job_title,
             a.stage, a.created_at, a.updated_at
      FROM applications a
      JOIN candidates c ON c.id = a.candidate_id AND c.company_id = a.company_id

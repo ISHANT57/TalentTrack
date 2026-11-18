@@ -19,6 +19,43 @@ function validation(message: string): NextResponse {
   return NextResponse.json({ error: { code: "VALIDATION", message } }, { status: 400 });
 }
 
+const STAGES = ["applied", "screening", "interview", "offer", "hired", "rejected"];
+
+// One job with how many applications sit in each stage, so a board can show its column counts
+// without fetching every application.
+export async function GET(request: Request, { params }: RouteParams): Promise<NextResponse> {
+  const { id } = await params;
+  const companyId = request.headers.get("x-auth-company-id");
+
+  if (!UUID_PATTERN.test(id)) {
+    return notFound();
+  }
+
+  const job = await pool.query(
+    "SELECT id, title, description, status, headcount, created_at FROM jobs WHERE id = $1 AND company_id = $2",
+    [id, companyId],
+  );
+  if (job.rowCount === 0) {
+    return notFound();
+  }
+
+  const counts = await pool.query<{ stage: string; count: number }>(
+    `SELECT stage, count(*)::int AS count FROM applications
+     WHERE job_id = $1 AND company_id = $2 GROUP BY stage`,
+    [id, companyId],
+  );
+  const stageCounts: Record<string, number> = Object.fromEntries(STAGES.map((stage) => [stage, 0]));
+  for (const row of counts.rows) {
+    stageCounts[row.stage] = row.count;
+  }
+
+  return NextResponse.json({
+    ...job.rows[0],
+    stage_counts: stageCounts,
+    application_count: Object.values(stageCounts).reduce((sum, count) => sum + count, 0),
+  });
+}
+
 export async function PATCH(request: Request, { params }: RouteParams): Promise<NextResponse> {
   const { id } = await params;
   const companyId = request.headers.get("x-auth-company-id");

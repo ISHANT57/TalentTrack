@@ -2,30 +2,23 @@
 
 import Link from "next/link";
 import { useMe } from "@/components/Session";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, EmptyState, ErrorState, PageHeader, Skeleton, StageBadge } from "@/components/ui";
 import { dayOfMonth, formatMonth, formatRange, timeAgo } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { STAGE_BLURB, STAGE_COLOR, STAGE_LABEL } from "@/lib/stages";
 import { STAGES, type Stats } from "@/lib/types";
 
-function greeting(): string {
-  const hour = new Date().getHours();
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
-
 export default function DashboardPage() {
   const me = useMe();
   const { data, error, loading, reload } = useQuery<Stats>("/api/stats");
-  const name = me.email.split("@")[0].split(/[._-]/)[0];
-  const display = name.charAt(0).toUpperCase() + name.slice(1);
 
   return (
     <div className="page">
       <PageHeader
         eyebrow={me.company_name}
-        title={`${greeting()}, ${display}`}
-        sub="Here is where your hiring stands today."
+        title="Dashboard"
+        sub="Hiring activity across your jobs and candidates."
         actions={
           <Link href="/jobs" className="btn">
             <Icon name="briefcase" size={17} />
@@ -49,20 +42,29 @@ export default function DashboardPage() {
 
 function Dashboard({ stats }: { stats: Stats }) {
   const total = stats.applications;
-  const tiles = [
-    { label: "Open jobs", value: stats.open_jobs, href: "/jobs" },
-    { label: "Candidates", value: stats.candidates, href: "/candidates" },
-    { label: "Applications", value: stats.applications, href: "/jobs" },
-    { label: "In interview", value: stats.stages.interview, href: "/jobs" },
+  const tiles: { label: string; value: number; href: string; icon: IconName; tint: string }[] = [
+    { label: "Open jobs", value: stats.open_jobs, href: "/jobs", icon: "briefcase", tint: "tint-blue" },
+    { label: "Candidates", value: stats.candidates, href: "/candidates", icon: "users", tint: "tint-green" },
+    { label: "Applications", value: stats.applications, href: "/jobs", icon: "inbox", tint: "tint-peach" },
+    { label: "In interview", value: stats.stages.interview, href: "/jobs", icon: "calendar", tint: "tint-lav" },
   ];
 
   return (
     <>
       <div className="stat-grid">
         {tiles.map((tile) => (
-          <Link key={tile.label} href={tile.href} className="card stat" style={{ color: "inherit" }}>
-            <p className="lbl">{tile.label}</p>
-            <p className="num tnum">{tile.value}</p>
+          <Link key={tile.label} href={tile.href} className={`card stat ${tile.tint}`}>
+            <span className="tile-icon">
+              <Icon name={tile.icon} size={20} />
+            </span>
+            <span>
+              <span className="num tnum" style={{ display: "block" }}>
+                {tile.value}
+              </span>
+              <span className="lbl" style={{ display: "block" }}>
+                {tile.label}
+              </span>
+            </span>
           </Link>
         ))}
       </div>

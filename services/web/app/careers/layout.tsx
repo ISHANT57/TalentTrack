@@ -8,11 +8,11 @@ export default function CareersLayout({ children }: { children: React.ReactNode 
       <header className="public-head">
         <Link href="/careers" className="brand" style={{ padding: 0 }}>
           <LogoMark size={30} />
-          TalentTrack <span className="muted" style={{ fontFamily: "var(--font-body)", fontSize: 14, fontWeight: 600 }}>Careers</span>
+          TalentTrack
         </Link>
         <div className="row">
           <ThemeToggle />
-          <Link href="/login" className="btn secondary sm">
+          <Link href="/login" className="btn soft sm">
             Recruiter sign in
           </Link>
         </div>

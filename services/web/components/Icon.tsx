@@ -146,15 +146,12 @@ export function Icon({ name, size = 18, strokeWidth = 1.8 }: { name: IconName; s
   );
 }
 
-// The TalentTrack mark: a track with a candidate moving along it to the final stop.
+// The TalentTrack mark: a white T on a blue rounded square.
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="9" fill="#115e52" />
-      <path d="M7 21.5c4.2 0 4.2-11 9-11s4.8 11 9 11" fill="none" stroke="#5cc5af" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="7" cy="21.5" r="2.2" fill="#f6f2ea" />
-      <circle cx="25" cy="21.5" r="2.2" fill="#e8a21b" />
-      <circle cx="16" cy="10.5" r="2.2" fill="#f6f2ea" />
+      <rect width="32" height="32" rx="8" fill="#2563eb" />
+      <path d="M9.5 10.5h13M16 10.5v12" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
   );
 }

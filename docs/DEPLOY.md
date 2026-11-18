@@ -70,7 +70,7 @@ Environment variable (Production):
 | --- | --- |
 | `CORE_URL` | the core project's URL, for example `https://talenttrack-core.vercel.app` (no trailing slash needed) |
 
-The web app proxies every API call to `CORE_URL` on the server, so the browser never talks to core and no CORS setup is needed. The fonts (Fraunces and Figtree) are downloaded during `next build`, so the build needs outbound network access, which Vercel has.
+The web app proxies every API call to `CORE_URL` on the server, so the browser never talks to core and no CORS setup is needed. The font (IBM Plex Sans) is downloaded during `next build`, so the build needs outbound network access, which Vercel has.
 
 Open the web project's URL, sign in with the user you created, and `/careers` shows the public job board.
 

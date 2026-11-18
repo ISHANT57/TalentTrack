@@ -54,8 +54,8 @@ export function LoginForm() {
       </div>
 
       <div>
-        <h2>Welcome back</h2>
-        <p className="muted">Sign in to pick up where your pipeline left off.</p>
+        <h2>Sign in</h2>
+        <p className="muted">Use your work email and password.</p>
       </div>
 
       {params.get("next") && !error ? <Alert kind="info">Please sign in to continue.</Alert> : null}
@@ -108,9 +108,9 @@ export function LoginForm() {
       </form>
 
       <div className="card pad stack tight" style={{ background: "var(--bg-sunken)", boxShadow: "none" }}>
-        <p className="label">Trying it out?</p>
+        <p className="label">Demo account</p>
         <p className="small muted">
-          Use the demo account for Northwind Talent. Sign in as <strong>{DEMO.email}</strong>.
+          Northwind Talent: <strong>{DEMO.email}</strong>
         </p>
         <div>
           <Button
@@ -122,13 +122,13 @@ export function LoginForm() {
               setError(null);
             }}
           >
-            Fill in the demo account
+            Fill in demo login
           </Button>
         </div>
       </div>
 
       <p className="small muted">
-        Looking for a job instead? <Link href="/careers">Browse open roles</Link>.
+        Looking for a job? <Link href="/careers">See open positions</Link>.
       </p>
     </div>
   );

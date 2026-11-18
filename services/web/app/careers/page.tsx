@@ -22,10 +22,11 @@ export default function CareersPage() {
   return (
     <>
       <section className="public-hero">
-        <p className="eyebrow">Open roles</p>
-        <h1>Find work you will be glad to start on Monday</h1>
-        <p>Every role below is open now. Pick one, tell us a little about yourself, and a real person will read it.</p>
-        <div className="search" style={{ maxWidth: 460, margin: "26px auto 0", textAlign: "left" }}>
+        <div className="public-hero-inner">
+        <p className="eyebrow">Careers</p>
+        <h1>Open positions</h1>
+        <p>Browse the roles that are open now and apply in a few minutes. No account needed.</p>
+        <div className="search" style={{ maxWidth: 460, marginTop: 24 }}>
           <Icon name="search" size={17} />
           <input
             className="input"
@@ -34,8 +35,9 @@ export default function CareersPage() {
             aria-label="Search open roles"
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            style={{ minHeight: 46, borderRadius: 999, paddingLeft: 42 }}
+            style={{ minHeight: 44 }}
           />
+        </div>
         </div>
       </section>
 
@@ -56,14 +58,14 @@ export default function CareersPage() {
           </div>
         ) : jobs.length === 0 ? (
           <div className="card">
-            <EmptyState icon="briefcase" title={term ? "No roles match your search" : "No open roles right now"}>
-              {term ? "Try a different word." : "Check back soon, new roles are posted often."}
+            <EmptyState icon="briefcase" title={term ? "No positions match your search" : "No open positions right now"}>
+              {term ? "Try a different word." : "Check back later for new openings."}
             </EmptyState>
           </div>
         ) : (
           <>
             <p className="small muted tnum" style={{ marginBottom: 14 }} role="status">
-              {jobs.length} open {jobs.length === 1 ? "role" : "roles"}
+              {jobs.length} open {jobs.length === 1 ? "position" : "positions"}
             </p>
             <div className="job-grid">
               {jobs.map((job) => (
@@ -73,7 +75,7 @@ export default function CareersPage() {
                   </p>
                   <h3 className="clamp-2">{job.title}</h3>
                   <p className="small muted clamp-2" style={{ minHeight: 40 }}>
-                    {job.description || "Tell us why you would be great at this."}
+                    {job.description || "No description provided."}
                   </p>
                   <div className="row between small subtle" style={{ marginTop: "auto" }}>
                     <span>Posted {formatDate(job.created_at)}</span>

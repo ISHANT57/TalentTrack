@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="row between">
-            <ThemeToggle withLabel />
+            <ThemeToggle />
             <button className="btn ghost sm" onClick={signOut} disabled={signingOut} aria-busy={signingOut || undefined}>
               <Icon name="logout" size={16} />
               Sign out

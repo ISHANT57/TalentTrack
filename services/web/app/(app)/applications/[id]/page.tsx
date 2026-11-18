@@ -149,7 +149,7 @@ export default function ApplicationPage() {
                   <Link href={`/candidates/${application.candidate_id}`}>{application.candidate_name}</Link>
                 </dd>
               </div>
-              <div>
+              <div style={{ gridColumn: "1 / -1" }}>
                 <dt>Email</dt>
                 <dd style={{ overflowWrap: "anywhere" }}>
                   <a href={`mailto:${application.candidate_email}`}>{application.candidate_email}</a>

@@ -64,7 +64,7 @@ The browser only talks to the web app. Signing in stores the JWT in an `httpOnly
 
 ## Design
 
-A warm, calm look with a pine-green brand colour, light and dark themes, a serif for headings and WCAG AA contrast throughout. The tokens, colours and rules are in `docs/DESIGN-SYSTEM.md`.
+Styled after recroot.io: a clean white interface, navy headings, one bright blue accent, soft tinted tiles, IBM Plex Sans, light and dark themes and WCAG AA contrast throughout. The tokens and rules are in `docs/DESIGN-SYSTEM.md`.
 
 ## Deploy
 

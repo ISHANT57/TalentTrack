@@ -9,10 +9,10 @@ export default function NotFound() {
         <p className="eyebrow" style={{ margin: "10px 0 0" }}>
           Error 404
         </p>
-        <h1 style={{ fontSize: 34 }}>That page is off the track</h1>
-        <p>The link may be old, or the page may have moved. Head back and pick up from the dashboard.</p>
+        <h1 style={{ fontSize: 34 }}>Page not found</h1>
+        <p>The link may be old or the page may have moved.</p>
         <Link href="/" className="btn" style={{ marginTop: 8 }}>
-          Back to the dashboard
+          Go to dashboard
         </Link>
       </div>
     </main>

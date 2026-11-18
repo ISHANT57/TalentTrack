@@ -15,6 +15,8 @@
     "build": "pnpm -r --if-present run build",
     "migrate": "node db/migrate.ts",
     "seed": "node db/seed.ts",
+    "seed:demo": "node db/demo.ts",
+    "create-user": "node db/create-user.ts",
     "db:push": "pnpm migrate"
   },
   "dependencies": {

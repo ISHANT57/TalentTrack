@@ -1,6 +1,6 @@
 # ARCHITECTURE, cps-template
 
-Three Node services share one Postgres database. The repo has no frontend yet.
+Three Node services share one Postgres database, and TalentTrack, a separate Next.js web app in `services/web`, is the frontend that recruiters and candidates use. The web app never touches the database. It only calls svc-core.
 
 ## Services
 
@@ -11,6 +11,7 @@ Each service is a Next.js app (App Router). Its Route Handlers live in `app/**/r
 | svc-core | `services/core` | `3000` in the container, published on the host at `$PORT` (default `3000`) | login and JWTs, jobs, candidates, applications, notes, the public apply form |
 | svc-scheduling | `services/scheduling` | `3002` | interview slots and interview bookings |
 | svc-notify | `services/notify` | `3003` | the outbound notification log, table `notify_deliveries` |
+| web (TalentTrack) | `services/web` | `3001` | the recruiter app and the public careers pages; see "Frontend" below |
 
 svc-core is the only service for outside callers. A frontend, an external client and the grader talk to svc-core and to nothing else.
 
@@ -46,18 +47,31 @@ Every error body is `{ "error": { "code", "message" } }`. `code` is one of `UNAU
 | --- | --- | --- | --- |
 | GET | `/healthz` | | see "Health endpoint" below |
 | POST | `/auth/login` | `{email, password}` | `{token}` |
-| GET | `/api/jobs` | paginated | the company's jobs |
+| GET | `/api/me` | | the signed-in user: `id`, `email`, `role`, `company_id`, `company_name` |
+| GET | `/api/stats` | | dashboard numbers: `open_jobs`, `closed_jobs`, `candidates`, `applications`, `stages` (a count per stage), `upcoming_interviews` and `recent_applications` |
+| GET | `/api/jobs` | paginated, `?status=open\|closed`, `?q=` (title), `?order=desc` (newest first) | the company's jobs |
 | POST | `/api/jobs` | `{title, description?, status?, headcount?}` | `201`, the job |
-| GET | `/api/candidates` | paginated | the company's candidates |
+| GET | `/api/jobs/:id` | | the job with `stage_counts` (a count per stage) and `application_count`; `404` for an unknown, malformed or other company's id |
+| PATCH | `/api/jobs/:id` | `{status}` | the job, opened or closed |
+| GET | `/api/jobs/:id/slots` | paginated | the job's interview slots, each with `interviewer_email` and `booked`; `404` for another company's job |
+| POST | `/api/jobs/:id/slots` | `{starts_at, ends_at, capacity?}` | `201`, the slot; the caller becomes its interviewer |
+| GET | `/api/candidates` | paginated, `?order=desc` | the company's candidates |
 | POST | `/api/candidates` | `{name, email, resume_text?}` | `201`, the candidate |
-| GET | `/api/candidates/:id` | | one candidate |
-| GET | `/api/candidates/search?q=` | | up to 50 candidates whose name, email or resume matches `q` |
-| GET | `/api/applications` | paginated, `?stage=`, `?job_id=` | the company's applications, each with `candidate_name` and `job_title`; a `job_id` that is not a UUID is a `400` |
+| GET | `/api/candidates/:id` | | one candidate with `resume_text`; `404` for an unknown, malformed or other company's id |
+| GET | `/api/candidates/search?q=` | paginated, 50 results unless `limit` is given | candidates whose name, email or resume matches `q`; `q` is a bound parameter and `%` and `_` match literally |
+| GET | `/api/candidates/:id/tags` | | `{tags: []}` |
+| POST | `/api/candidates/:id/tags` | `{tag}` | `201`, `{tag}` |
+| DELETE | `/api/candidates/:id/tags/:tag` | | `204` |
+| GET | `/api/applications` | paginated, `?stage=`, `?job_id=`, `?candidate_id=` | the company's applications, each with `candidate_name`, `candidate_email` and `job_title`; a `job_id` or `candidate_id` that is not a UUID is a `400` |
 | GET | `/api/applications?include=interviews` | as above | each application also carries its interviews |
 | GET | `/api/applications/:id` | | the application with `candidate_name`, `candidate_email`, `job_title` and `job_status`; `404` for an unknown, malformed or other company's application id |
 | GET | `/api/applications/:id/notes` | paginated | the application's notes, newest first, each with `author_email`; `404` for an unknown, malformed or other company's application id |
 | PATCH | `/api/applications/:id` | `{stage}` | the application at its new stage; `400` `VALIDATION` for a stage that is not one of the six, `404` for an unknown, malformed or other company's id |
 | POST | `/api/applications/:id/notes` | `{body}` | `201`, the note; `404` for an unknown, malformed or other company's application id |
+| GET | `/api/applications/:id/interviews` | | the application's interviews, each with `starts_at`, `ends_at` and `interviewer_email`; `404` for another company's application |
+| POST | `/api/applications/:id/interviews` | `{slot_id}` | `201`, the interview, and an `interview_confirmation` notification for the candidate; `404` for a slot of another company or another job, `409 CONFLICT` when the slot is full or already booked by this application |
+| GET | `/public/jobs` | paginated, no token | every open job of every company with `company_name` |
+| GET | `/public/jobs/:id` | no token | one open job; `404` for a closed, unknown or malformed id |
 | POST | `/public/apply` | `{job_id, name, email, resume_text?}`, no token | `201`, the application |
 
 An application's stage is one of `applied`, `screening`, `interview`, `offer`, `hired` and `rejected`.
@@ -87,11 +101,16 @@ All three services connect to one Postgres instance. Each service process builds
 
 Application code enforces authorisation. The tables `users`, `jobs`, `candidates`, `applications`, `interview_slots`, `interviews` and `notes` each have a `company_id` column, and a query that returns their rows must filter on the caller's `company_id`. Every path to Postgres goes through one of the three services, never straight from a browser or an external client. Row Level Security stays off on every table, locally and in production.
 
-Local development runs Postgres in Docker Compose. Production runs managed Postgres (Supabase).
+Local development runs Postgres in Docker Compose. Production runs managed Postgres (see `docs/DEPLOY.md`).
 
 ## Frontend
 
-The repo holds no frontend code: no page, component or route for one. A separate frontend brief lists the flows a user must be able to complete, and your team decides how to build them.
+TalentTrack lives in `services/web` (Next.js App Router, React, plain CSS with design tokens, no UI library). It runs on port `3001`.
+
+- **Pages.** Behind sign in: `/` dashboard, `/jobs`, `/jobs/:id` (the stage board and the interview slots), `/candidates`, `/candidates/:id` and `/applications/:id`. Public: `/careers`, `/careers/:id` (the apply form) and `/login`.
+- **No CORS, no token in the browser.** The browser only talks to the web app's own origin. `POST /api/auth/login` signs in against svc-core and stores the JWT in an `httpOnly` cookie. A catch-all route handler (`app/api/[...path]`) forwards every other `/api/*` call to svc-core with that cookie as a `Bearer` token, and `app/public/[...path]` forwards the public endpoints without one. Error bodies pass through unchanged. `proxy.ts` redirects page requests without a cookie to `/login`, and a `401` from core clears the cookie.
+- **Where core is.** The `CORE_URL` environment variable, read on the server only. It defaults to `http://localhost:3000`.
+- **Design.** `docs/DESIGN-SYSTEM.md` describes the tokens and components, and `services/web/app/globals.css` is where they are defined.
 
 ## What you may not change
 

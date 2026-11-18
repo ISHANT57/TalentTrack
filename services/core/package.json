@@ -9,7 +9,8 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "migrate": "pnpm --dir ../.. run migrate",
-    "seed": "pnpm --dir ../.. run seed"
+    "seed": "pnpm --dir ../.. run seed",
+    "seed:demo": "pnpm --dir ../.. run seed:demo"
   },
   "dependencies": {
     "@cps-template/shared": "workspace:*",

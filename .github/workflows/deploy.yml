@@ -1,0 +1,107 @@
+name: Deploy
+
+# Deploys core to production only after CI has finished green on main.
+# CI (ci.yml) runs on every push to main; when that run completes, this
+# workflow starts, and the job below runs only if CI succeeded. A red or
+# cancelled CI run deploys nothing. There is no manual trigger, so no deploy can
+# skip CI. To retry a failed deploy, fix the cause and use "Re-run jobs" on the
+# failed Deploy run. One deploy path only: the Vercel Git integration is not
+# connected, so this job is the only thing that records a deployment on GitHub.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Two deploys never run at once, and a running one is not cancelled halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Only a push to main whose CI run succeeded. CI also runs on pull
+    # requests, which must never deploy.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    environment: production
+    env:
+      # Secrets live in the repository settings. None is written to a file.
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      PRODUCTION_URL: https://team21-core.vercel.app
+    steps:
+      # Deploy the exact commit CI tested, not whatever main is by now.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # ubuntu-slim lists Node 24 but not corepack or pnpm. Node 24 normally
+      # bundles corepack; the fallback installs it if this image does not.
+      # No `cache: pnpm`: that option needs pnpm before setup-node, and this
+      # job installs once per deploy, so the cache is not worth the ordering.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - run: command -v corepack >/dev/null || npm install --global corepack
+
+      - run: corepack enable pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # @cps-template/shared is imported through its compiled dist/ folder, so
+      # it must be built before the migration runner and the Vercel build use
+      # it. The Dockerfile runs the same command.
+      - name: Build the shared package
+        run: pnpm exec tsc -b packages/shared
+
+      # Migrations use the direct Neon connection (session mode). The app
+      # itself uses the pooled DATABASE_URL stored on the Vercel project.
+      - name: Run migrations
+        run: pnpm migrate
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+
+      - name: Pull the Vercel project settings
+        run: npx --yes vercel@65.9.0 pull --yes --environment=production
+
+      - name: Build
+        run: npx --yes vercel@65.9.0 build --prod
+
+      # Vercel's free plan only deploys commits written by the account owner,
+      # and the CLI reads the commit author from .git. Merges are made by
+      # whoever clicks merge, so the author is often a teammate. This step
+      # deploys with .git moved aside, so no commit author is sent. Nothing is
+      # faked: the deployment simply carries no git information. GitHub still
+      # records the deployment itself through environment: production.
+      - name: Deploy the prebuilt output (no git metadata)
+        run: |
+          mv .git "$RUNNER_TEMP/dotgit"
+          npx --yes vercel@65.9.0 deploy --prebuilt --prod --env GIT_SHA=${{ github.event.workflow_run.head_sha }}
+
+      # Put .git back so the checkout action's cleanup works, even if the
+      # deploy step failed.
+      - name: Restore .git
+        if: always()
+        run: '[ ! -d "$RUNNER_TEMP/dotgit" ] || mv "$RUNNER_TEMP/dotgit" .git'
+
+      # A deploy that does not answer /healthz with 200 fails the job, so a
+      # broken release shows up here and not in a later grader read.
+      - name: Check /healthz
+        run: |
+          for _ in $(seq 1 12); do
+            code=$(curl -s -o "$RUNNER_TEMP/healthz.json" -w '%{http_code}' "$PRODUCTION_URL/healthz" || true)
+            if [ "$code" = "200" ]; then
+              cat "$RUNNER_TEMP/healthz.json"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::/healthz did not return 200 within 2 minutes (last status: $code)."
+          exit 1

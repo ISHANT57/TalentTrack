@@ -1,0 +1,39 @@
+{
+  "name": "cps-template",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -b && pnpm -r --if-present run typecheck",
+    "test": "vitest run",
+    "test:hidden": "vitest run --config hidden-tests/vitest.config.ts",
+    "build": "pnpm -r --if-present run build",
+    "migrate": "node db/migrate.ts",
+    "seed": "node db/seed.ts",
+    "db:push": "pnpm migrate"
+  },
+  "dependencies": {
+    "next": "16.3.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "pg": "8.23.0",
+    "node-pg-migrate": "9.0.0",
+    "@cps-template/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.5",
+    "@types/supertest": "7.2.1",
+    "dependency-cruiser": "18.3.1",
+    "eslint": "10.10.0",
+    "supertest": "7.2.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.0",
+    "vitest": "5.0.1"
+  }
+}

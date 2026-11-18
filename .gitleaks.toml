@@ -1,0 +1,10 @@
+title = "gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cps-template-smtp-password"
+description = "SMTP_PASSWORD assignment"
+regex = '''(?im)^SMTP_PASSWORD\s*=\s*.+'''
+tags = ["secret", "smtp"]

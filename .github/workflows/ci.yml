@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  # CI runs on every push to a branch that has an open pull request, and on
+  # main after each merge. A branch without a pull request uses no minutes.
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-ci.yml

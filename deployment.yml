@@ -1,0 +1,15 @@
+version: 1
+team: team-21
+production:
+  url: https://team21-core.vercel.app
+  frontend: null
+staging:
+  url: null
+agent:
+  endpoint: null
+feature_flags:
+  endpoint: /flags
+database:
+  provider: neon
+  region: aws-ap-southeast-1
+  postgres_major: 16

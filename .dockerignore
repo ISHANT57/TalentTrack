@@ -1,0 +1,9 @@
+# Keep local build output out of the images, so `docker compose build` on your
+# machine sees what a fresh clone has. node_modules from your OS would otherwise
+# land in a Linux image, and a stale *.tsbuildinfo makes `tsc -b` skip dist/.
+.git
+**/node_modules
+**/dist
+**/.next
+**/next-env.d.ts
+**/*.tsbuildinfo

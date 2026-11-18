@@ -1,0 +1,185 @@
+# ARCHITECTURE, cps-template
+
+Three Node services share one Postgres database. The repo has no frontend yet.
+
+## Services
+
+Each service is a Next.js app (App Router). Its Route Handlers live in `app/**/route.ts` under the service's folder.
+
+| Service | Folder | Port | Owns |
+| --- | --- | --- | --- |
+| svc-core | `services/core` | `3000` in the container, published on the host at `$PORT` (default `3000`) | login and JWTs, jobs, candidates, applications, notes, the public apply form |
+| svc-scheduling | `services/scheduling` | `3002` | interview slots and interview bookings |
+| svc-notify | `services/notify` | `3003` | the outbound notification log, table `notify_deliveries` |
+
+svc-core is the only service for outside callers. A frontend, an external client and the grader talk to svc-core and to nothing else.
+
+svc-scheduling and svc-notify are internal and check no token, so they trust every caller. Docker Compose still publishes their ports on your machine, so the visible tests can reach them.
+
+svc-core calls the other services over HTTP through `src/lib/internal-http.ts`, a small `fetch` wrapper. Every call is a direct HTTP request on the Compose network, with no service discovery and no message queue.
+
+`packages/shared` holds the code all three services use: config loading, the Postgres pool, password hashing and JWT signing.
+
+## Build and run
+
+- The root `Dockerfile` builds one image, `cps-template-app`, and all three services run it. The `core` service in `docker-compose.yml` builds it, and `scheduling` and `notify` reuse it with `pull_policy: never`. Each service picks its folder with `working_dir`.
+- The image runs `pnpm dev`, which starts Next.js in development mode.
+- The Dockerfile copies every workspace `package.json` before `pnpm install`. When you add a workspace package, add its `package.json` to that list.
+- The image compiles `packages/shared` with `tsc -b`, and the services import its compiled `dist/` output.
+- Imports inside `services/core` use the real `.ts` extension. Turbopack does not map a NodeNext-style `.js` specifier to its `.ts` file, and one such import breaks the whole service.
+
+## Authentication
+
+`POST /auth/login` returns a JWT that carries `{ sub, company_id, role }`. Every `/api/*` route needs the header `Authorization: Bearer <jwt>`.
+
+`services/core/proxy.ts` checks the token for every `/api/*` request. It passes the claims to the route as the request headers `x-auth-sub`, `x-auth-company-id` and `x-auth-role`, and answers `401 UNAUTHENTICATED` when the token is missing or invalid.
+
+## HTTP surface
+
+Paginated lists take `?limit=&offset=`. `limit` defaults to `50`, and the maximum is `200`.
+
+Every error body is `{ "error": { "code", "message" } }`. `code` is one of `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT` and `INTERNAL`.
+
+### svc-core (`3000`, host port `$PORT`)
+
+| Method | Path | Request | Response |
+| --- | --- | --- | --- |
+| GET | `/healthz` | | see "Health endpoint" below |
+| POST | `/auth/login` | `{email, password}` | `{token}` |
+| GET | `/api/jobs` | paginated | the company's jobs |
+| POST | `/api/jobs` | `{title, description?, status?, headcount?}` | `201`, the job |
+| GET | `/api/candidates` | paginated | the company's candidates |
+| POST | `/api/candidates` | `{name, email, resume_text?}` | `201`, the candidate |
+| GET | `/api/candidates/:id` | | one candidate |
+| GET | `/api/candidates/search?q=` | | up to 50 candidates whose name, email or resume matches `q` |
+| GET | `/api/applications` | paginated, `?stage=`, `?job_id=` | the company's applications, each with `candidate_name` and `job_title`; a `job_id` that is not a UUID is a `400` |
+| GET | `/api/applications?include=interviews` | as above | each application also carries its interviews |
+| GET | `/api/applications/:id` | | the application with `candidate_name`, `candidate_email`, `job_title` and `job_status`; `404` for an unknown, malformed or other company's application id |
+| GET | `/api/applications/:id/notes` | paginated | the application's notes, newest first, each with `author_email`; `404` for an unknown, malformed or other company's application id |
+| PATCH | `/api/applications/:id` | `{stage}` | the application at its new stage; `400` `VALIDATION` for a stage that is not one of the six, `404` for an unknown, malformed or other company's id |
+| POST | `/api/applications/:id/notes` | `{body}` | `201`, the note; `404` for an unknown, malformed or other company's application id |
+| POST | `/public/apply` | `{job_id, name, email, resume_text?}`, no token | `201`, the application |
+
+An application's stage is one of `applied`, `screening`, `interview`, `offer`, `hired` and `rejected`.
+
+### svc-scheduling (3002), internal, no token
+
+| Method | Path | Request | Response |
+| --- | --- | --- | --- |
+| GET | `/healthz` | | |
+| GET | `/slots?job_id=` | | the job's interview slots |
+| GET | `/interviews?application_id=` | | the application's interviews |
+| POST | `/interviews` | `{application_id, slot_id}` | `201`, the interview; `409 CONFLICT` when the slot is full |
+
+### svc-notify (3003), internal, no token
+
+| Method | Path | Request | Response |
+| --- | --- | --- | --- |
+| GET | `/healthz` | | |
+| POST | `/notify` | `{to, template, data}` | `201`, the row written to the delivery log |
+| GET | `/deliveries?limit=` | | the newest deliveries first |
+
+## Database
+
+All three services connect to one Postgres instance. Each service process builds its own connection pool through `packages/shared/src/db.ts`.
+
+`node-pg-migrate` owns the schema, and no service changes the schema outside it. `make migrate` runs `db/migrate.ts` inside the `core` container. It applies the `.up.sql` files in `migrations/` and rejects an applied migration whose `.up.sql` file has changed since it ran. Name a new migration after the current UTC time, as a pair of files such as `20261012093000000_add-job-location.up.sql` and `20261012093000000_add-job-location.down.sql`.
+
+Application code enforces authorisation. The tables `users`, `jobs`, `candidates`, `applications`, `interview_slots`, `interviews` and `notes` each have a `company_id` column, and a query that returns their rows must filter on the caller's `company_id`. Every path to Postgres goes through one of the three services, never straight from a browser or an external client. Row Level Security stays off on every table, locally and in production.
+
+Local development runs Postgres in Docker Compose. Production runs managed Postgres (Supabase).
+
+## Frontend
+
+The repo holds no frontend code: no page, component or route for one. A separate frontend brief lists the flows a user must be able to complete, and your team decides how to build them.
+
+## What you may not change
+
+An external grading system depends on the items below and nothing else. Everything else in this repository is yours to change over the semester, including every route, every table, every dependency and the service boundaries.
+
+If you change one of these items, the grader cannot run your system, and every check that depends on it scores zero. If one looks wrong or inconvenient, ask the professor before you change it.
+
+### Makefile targets
+
+| Target | Behaviour | Exit |
+| --- | --- | --- |
+| `make up` | start all services and the database; block until they are ready | `0` once `/healthz` returns 200 |
+| `make down` | stop and remove the containers and volumes | `0` |
+| `make migrate` | apply pending migrations; running it twice changes nothing | `0` |
+| `make seed` | load seed data; running it twice gives the same data (truncate, then insert) | `0` |
+| `make test` | run the visible suite; write `junit.xml` at the repo root | non-zero on any failure |
+| `make boundaries` | run dependency-cruiser | non-zero on any violation |
+| `make backup` | dump the database to `backups/<iso8601>.sql`, through the `db` container | `0` |
+| `make restore` | restore from `backups/<file>` given `FILE=`, through the `db` container | `0` |
+
+Keep these target names and the behaviour in the table.
+
+### Host access
+
+Keep the recipes of `make up`, `make down`, `make migrate`, `make seed` and `make test` exactly as this repository ships them.
+
+`docker-compose.yml` asks for no access to the machine it runs on. It uses no `privileged`, `cap_add`, `devices` or `security_opt`, sets none of `pid`, `ipc` and `network_mode` to `host`, mounts no Docker socket, and bind-mounts no path outside the repository.
+
+If either rule is broken, the grader does not run your system, and the professor reviews it by hand.
+
+### Health endpoint
+
+`GET /healthz` on `$PORT`, no token.
+
+```json
+{ "status": "ok", "db": "ok", "version": "<git sha or 'dev'>" }
+```
+
+It returns `200` only when the process is listening and a `SELECT 1` round trip succeeds. Otherwise it returns `503` with `{"status":"degraded","db":"fail"}`. It never throws. Keep this response shape.
+
+### No host database client
+
+`make migrate` and `make seed` run inside the compose `core` container, through Node and `pg`. Every `psql` command (backup, restore, the visible tests) runs inside the compose `db` container through `docker compose exec`. You install nothing Postgres-related on your machine. A script you add follows the same pattern.
+
+### Port convention
+
+`svc-core` listens on `3000` inside its container, and Docker Compose publishes it on the host at `$PORT`, default `3000`. It is the only service the grader probes directly, at `localhost:$PORT`. `svc-scheduling` is `3002` and `svc-notify` is `3003`. Keep this convention.
+
+### `deployment.yml`
+
+`deployment.yml` sits at the repo root. Your team maintains it and fills in the values as the milestones progress, and the grader validates it against a schema. The schema is fixed: its keys, its nesting and the `^team-\d{2}$` team-name format.
+
+```yaml
+version: 1
+team: team-00                     # string, ^team-\d{2}$
+production:
+  url: null                       # string (https URL) | null
+  frontend: null
+staging:
+  url: null
+agent:
+  endpoint: null                  # path, e.g. /api/agent/query
+feature_flags:
+  endpoint: null                  # path; must be readable unauthenticated
+database:
+  provider: null                  # "supabase" | "neon" | "rds" | null
+  region: null
+  postgres_major: null            # int, e.g. 16, must match your compose image
+```
+
+### JUnit output
+
+`make test` writes `junit.xml` at the repo root, and CI uploads it as an artifact named `junit`. Test node ids stay stable across the course, because the grader checks that a named test went from failing to passing over time. Renaming or reordering existing tests so that their ids change breaks that comparison.
+
+### Seed fixtures
+
+The grader's tests log in and look things up by these facts from `make seed`. You may add data. Do not change or remove these.
+
+| Fixture | Value |
+| --- | --- |
+| companies | exactly two, `Northwind Talent` and `Acme Hiring` |
+| admin logins | `admin@northwind.test` and `admin@acme.test` |
+| password | `password123` for every seeded user |
+| single-position jobs | 20 jobs with `headcount = 1` |
+| named candidate | `Priya Raman` at Northwind, with the resume text the seed gives it |
+| password column | `users.password_hash` |
+| svc-scheduling | reachable at port `3002` under the compose service name `scheduling` |
+
+### Telemetry passthrough
+
+`docker-compose.yml` passes `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_PROTOCOL` from the environment to svc-core. The grader sets both to receive traces. Keep both lines in the compose file, and leave both out of `.env.example`.

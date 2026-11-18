@@ -15,6 +15,7 @@ COPY packages/shared/package.json packages/shared/package.json
 COPY services/core/package.json services/core/package.json
 COPY services/scheduling/package.json services/scheduling/package.json
 COPY services/notify/package.json services/notify/package.json
+COPY services/web/package.json services/web/package.json
 
 RUN pnpm install --frozen-lockfile
 

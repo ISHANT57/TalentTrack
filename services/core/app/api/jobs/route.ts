@@ -8,8 +8,14 @@ const JOB_STATUSES = ["open", "closed"];
 export async function GET(request: Request): Promise<NextResponse> {
   const companyId = request.headers.get("x-auth-company-id");
   const url = new URL(request.url);
-  const limit = Math.min(Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT) || DEFAULT_LIMIT, MAX_LIMIT);
-  const offset = Number(url.searchParams.get("offset") ?? 0) || 0;
+  // A negative limit or offset would make Postgres fail with a 500, so keep both in range.
+  const limit = Math.min(
+    Math.max(Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT) || DEFAULT_LIMIT, 1),
+    MAX_LIMIT,
+  );
+  const offset = Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0);
+  // Oldest first is the default; ?order=desc puts the newest job first.
+  const newestFirst = url.searchParams.get("order") === "desc";
 
   // Omitted means no filter. A present status must be exactly one 'open' or
   // 'closed', so an empty value, a repeated parameter or any other value is a 400.
@@ -25,9 +31,16 @@ export async function GET(request: Request): Promise<NextResponse> {
     status = statuses[0];
   }
 
+  // ?q= matches the title. It travels as a bound parameter and its LIKE wildcards are escaped.
+  const q = url.searchParams.get("q")?.trim() ?? "";
+  const titlePattern = q.length > 0 ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
+
+  const orderBy = newestFirst ? "created_at DESC, id" : "created_at";
   const result = await pool.query(
-    "SELECT id, title, description, status, headcount, created_at FROM jobs WHERE company_id = $1 AND ($4::text IS NULL OR status = $4) ORDER BY created_at LIMIT $2 OFFSET $3",
-    [companyId, limit, offset, status],
+    `SELECT id, title, description, status, headcount, created_at FROM jobs
+     WHERE company_id = $1 AND ($4::text IS NULL OR status = $4) AND ($5::text IS NULL OR title ILIKE $5)
+     ORDER BY ${orderBy} LIMIT $2 OFFSET $3`,
+    [companyId, limit, offset, status, titlePattern],
   );
   return NextResponse.json(result.rows);
 }

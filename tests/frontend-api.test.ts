@@ -94,6 +94,55 @@ describe("GET /api/jobs/:id", () => {
   });
 });
 
+describe("?order=desc on the jobs and candidates lists", () => {
+  it("puts the newest job first and keeps oldest first by default", async () => {
+    const token = await login(NORTHWIND_ADMIN);
+    const { jobId } = await createJobWithApplication(token, `Newest ${randomUUID()}`);
+    const newest = await request(CORE_URL).get("/api/jobs?order=desc&limit=1").set(authHeader(token));
+    expect(newest.body[0].id).toBe(jobId);
+    const oldest = await request(CORE_URL).get("/api/jobs?limit=200").set(authHeader(token));
+    expect((oldest.body as { id: string }[]).at(-1)?.id).toBe(jobId);
+  });
+
+  it("puts the newest candidate first", async () => {
+    const token = await login(NORTHWIND_ADMIN);
+    const created = await request(CORE_URL)
+      .post("/api/candidates")
+      .set(authHeader(token))
+      .send({ name: `Newest ${randomUUID()}`, email: `${randomUUID()}@example.test` });
+    const list = await request(CORE_URL).get("/api/candidates?order=desc&limit=1").set(authHeader(token));
+    expect(list.body[0].id).toBe(created.body.id);
+  });
+
+  it("searches job titles with ?q=, as plain text", async () => {
+    const token = await login(NORTHWIND_ADMIN);
+    const marker = randomUUID().slice(0, 8);
+    const { jobId } = await createJobWithApplication(token, `Searchable ${marker} 100%`);
+    const byTitle = await request(CORE_URL).get(`/api/jobs?q=${marker}`).set(authHeader(token));
+    expect((byTitle.body as { id: string }[]).map((job) => job.id)).toEqual([jobId]);
+    const literal = await request(CORE_URL)
+      .get(`/api/jobs?q=${encodeURIComponent(`${marker} 100%`)}`)
+      .set(authHeader(token));
+    expect(literal.body).toHaveLength(1);
+    const wildcard = await request(CORE_URL).get(`/api/jobs?q=${encodeURIComponent(`${marker}%0%`)}`).set(authHeader(token));
+    expect(wildcard.body).toEqual([]);
+    for (const q of ["' OR '1'='1", "'; DROP TABLE jobs; --"]) {
+      const response = await request(CORE_URL).get(`/api/jobs?q=${encodeURIComponent(q)}`).set(authHeader(token));
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([]);
+    }
+    const acme = await request(CORE_URL).get(`/api/jobs?q=${marker}`).set(authHeader(await login(ACME_ADMIN)));
+    expect(acme.body).toEqual([]);
+  });
+
+  it("does not answer 500 for a negative jobs limit or offset", async () => {
+    const token = await login(NORTHWIND_ADMIN);
+    for (const path of ["/api/jobs?limit=-3", "/api/jobs?offset=-3"]) {
+      expect((await request(CORE_URL).get(path).set(authHeader(token))).status).toBe(200);
+    }
+  });
+});
+
 describe("applications ?candidate_id=", () => {
   it("returns only that candidate's applications", async () => {
     const token = await login(NORTHWIND_ADMIN);

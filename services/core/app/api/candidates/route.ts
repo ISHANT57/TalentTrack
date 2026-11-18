@@ -7,10 +7,17 @@ const MAX_LIMIT = 200;
 export async function GET(request: Request): Promise<NextResponse> {
   const companyId = request.headers.get("x-auth-company-id");
   const url = new URL(request.url);
-  const limit = Math.min(Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT) || DEFAULT_LIMIT, MAX_LIMIT);
-  const offset = Number(url.searchParams.get("offset") ?? 0) || 0;
+  // A negative limit or offset would make Postgres fail with a 500, so keep both in range.
+  const limit = Math.min(
+    Math.max(Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT) || DEFAULT_LIMIT, 1),
+    MAX_LIMIT,
+  );
+  const offset = Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0);
 
-  return NextResponse.json(await listCandidates(companyId, limit, offset));
+  // Oldest first is the default; ?order=desc puts the newest candidate first.
+  const newestFirst = url.searchParams.get("order") === "desc";
+
+  return NextResponse.json(await listCandidates(companyId, limit, offset, newestFirst));
 }
 
 interface CreateCandidateBody {

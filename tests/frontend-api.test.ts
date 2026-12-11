@@ -48,6 +48,8 @@ describe("GET /api/stats", () => {
     const total = Object.values(response.body.stages as Record<string, number>).reduce((a, b) => a + b, 0);
     expect(response.body.applications).toBe(total);
     expect(response.body.open_jobs).toBeGreaterThan(0);
+    expect(typeof response.body.slots).toBe("number");
+    expect(typeof response.body.interviews).toBe("number");
     expect(Array.isArray(response.body.upcoming_interviews)).toBe(true);
     expect(Array.isArray(response.body.recent_applications)).toBe(true);
   });

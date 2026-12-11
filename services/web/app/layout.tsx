@@ -1,23 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans({
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-bricolage",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plex",
+  variable: "--font-dmsans",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: { default: "TalentTrack", template: "%s · TalentTrack" },
-  description: "Applicant tracking for recruiting teams: jobs, candidates, interviews and notes in one place.",
+  description: "Applicant tracking for recruiting teams: pipeline, jobs, candidates, interviews and notes in one place.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfbfa" },
+    { media: "(prefers-color-scheme: dark)", color: "#161616" },
   ],
 };
 
@@ -26,7 +33,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("tt-theme");if(t!=="light"&
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={plex.variable} suppressHydrationWarning>
+    <html lang="en" className={`${bricolage.variable} ${dmSans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

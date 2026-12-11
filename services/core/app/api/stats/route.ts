@@ -6,7 +6,7 @@ import { STAGES } from "../../../src/http";
 export async function GET(request: Request): Promise<NextResponse> {
   const companyId = request.headers.get("x-auth-company-id");
 
-  const [jobs, candidates, stages, upcoming, recent] = await Promise.all([
+  const [jobs, candidates, stages, upcoming, recent, totals] = await Promise.all([
     pool.query<{ status: string; count: number }>(
       "SELECT status, count(*)::int AS count FROM jobs WHERE company_id = $1 GROUP BY status",
       [companyId],
@@ -39,6 +39,11 @@ export async function GET(request: Request): Promise<NextResponse> {
        WHERE a.company_id = $1 ORDER BY a.created_at DESC, a.id LIMIT 6`,
       [companyId],
     ),
+    pool.query<{ slots: number; interviews: number }>(
+      `SELECT (SELECT count(*)::int FROM interview_slots WHERE company_id = $1) AS slots,
+              (SELECT count(*)::int FROM interviews WHERE company_id = $1) AS interviews`,
+      [companyId],
+    ),
   ]);
 
   const stageCounts: Record<string, number> = Object.fromEntries(STAGES.map((stage) => [stage, 0]));
@@ -56,6 +61,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     candidates: candidates.rows[0].count,
     applications: Object.values(stageCounts).reduce((sum, count) => sum + count, 0),
     stages: stageCounts,
+    slots: totals.rows[0].slots,
+    interviews: totals.rows[0].interviews,
     upcoming_interviews: upcoming.rows,
     recent_applications: recent.rows,
   });

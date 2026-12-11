@@ -1,42 +1,47 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "./LoginForm";
-import { Icon, LogoMark, type IconName } from "@/components/Icon";
+import { LogoMark } from "@/components/Icon";
 
 export const metadata: Metadata = { title: "Sign in" };
-
-const FEATURES: { icon: IconName; label: string; tint: string }[] = [
-  { icon: "briefcase", label: "Jobs and a stage board for every role", tint: "tint-blue" },
-  { icon: "calendar", label: "Interview slots and booking", tint: "tint-green" },
-  { icon: "search", label: "Search every candidate and resume", tint: "tint-peach" },
-  { icon: "note", label: "Shared notes on every application", tint: "tint-lav" },
-];
 
 export default function LoginPage() {
   return (
     <div className="auth">
       <section className="auth-art" aria-label="About TalentTrack">
         <div className="brand">
-          <LogoMark size={34} />
+          <LogoMark size={40} />
           TalentTrack
         </div>
+
         <div>
-          <h1>Applicant tracking for recruiting teams</h1>
-          <p className="lead">Post jobs, move candidates through stages, book interviews and keep notes in one place.</p>
-          <div className="features">
-            {FEATURES.map((feature) => (
-              <div key={feature.label} className="feature">
-                <span className={`tile-icon card ${feature.tint}`} style={{ boxShadow: "none" }}>
-                  <Icon name={feature.icon} size={20} />
-                </span>
-                {feature.label}
-              </div>
-            ))}
+          <h1>Track every hire from application to offer.</h1>
+          <p className="lead">Jobs, candidates, interviews and notes in one friendly place.</p>
+        </div>
+
+        <div className="collage" aria-hidden="true">
+          <div className="col block-sky" style={{ left: 0, height: 150 }}>
+            Applied
+          </div>
+          <div className="col block-lilac" style={{ left: 118, height: 190 }}>
+            Interview
+          </div>
+          <div className="col block-mint" style={{ left: 236, height: 230 }}>
+            Hired
+          </div>
+          <div className="card-demo" style={{ left: 6, bottom: 56 }}>
+            <span className="avatar av-2">MR</span>
+            Maya R.
+          </div>
+          <div className="card-demo" style={{ left: 124, bottom: 96, transform: "rotate(-3deg)" }}>
+            <span className="avatar av-3">AK</span>
+            Arjun K.
+          </div>
+          <div className="card-demo" style={{ left: 244, bottom: 138, transform: "rotate(2deg)" }}>
+            <span className="avatar av-5">ZT</span>
+            Zoe T.
           </div>
         </div>
-        <p className="small subtle" style={{ margin: 0 }}>
-          © TalentTrack
-        </p>
       </section>
 
       <main className="auth-form">

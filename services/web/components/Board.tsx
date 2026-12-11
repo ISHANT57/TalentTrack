@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
-import { STAGE_BLURB, STAGE_COLOR, STAGE_LABEL } from "@/lib/stages";
+import { STAGE_LABEL } from "@/lib/stages";
 import { STAGES, type ApplicationSummary, type Stage } from "@/lib/types";
 import { Icon } from "./Icon";
 import { useToast } from "./Toast";
@@ -21,6 +20,13 @@ interface Column {
 
 type Columns = Record<Stage, Column>;
 
+export interface ExternalMove {
+  id: string;
+  from: Stage;
+  to: Stage;
+  seq: number;
+}
+
 function emptyColumns(counts: Record<Stage, number>): Columns {
   const columns = {} as Columns;
   for (const stage of STAGES) {
@@ -29,13 +35,28 @@ function emptyColumns(counts: Record<Stage, number>): Columns {
   return columns;
 }
 
+function neighbour(stage: Stage, step: -1 | 1): Stage | null {
+  const index = STAGES.indexOf(stage) + step;
+  return index < 0 || index >= STAGES.length ? null : STAGES[index];
+}
+
 export function Board({
   jobId,
   counts,
+  selectedId,
+  filter,
+  externalMove,
+  onOpen,
   onCountsChange,
 }: {
-  jobId: string;
+  /** One job's pipeline, or every job's when null. */
+  jobId: string | null;
   counts: Record<Stage, number>;
+  selectedId: string | null;
+  filter: string;
+  /** A move made elsewhere (the side panel), so the card can follow without a reload. */
+  externalMove: ExternalMove | null;
+  onOpen: (applicationId: string) => void;
   onCountsChange: (counts: Record<Stage, number>) => void;
 }) {
   const toast = useToast();
@@ -45,13 +66,16 @@ export function Board({
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const columnsRef = useRef(columns);
   columnsRef.current = columns;
+  const countsRef = useRef(counts);
+  countsRef.current = counts;
 
   const loadStage = useCallback(
     async (stage: Stage, offset: number) => {
       setColumns((current) => ({ ...current, [stage]: { ...current[stage], loading: true, error: null } }));
+      const scope = jobId ? `&job_id=${jobId}` : "";
       try {
         const rows = await api<ApplicationSummary[]>(
-          `/api/applications?job_id=${jobId}&stage=${stage}&limit=${PAGE_SIZE}&offset=${offset}`,
+          `/api/applications?stage=${stage}&limit=${PAGE_SIZE}&offset=${offset}${scope}`,
         );
         setColumns((current) => ({
           ...current,
@@ -71,13 +95,15 @@ export function Board({
     [jobId],
   );
 
+  // Start over whenever the job changes.
   useEffect(() => {
+    setColumns(emptyColumns(countsRef.current));
     for (const stage of STAGES) {
       void loadStage(stage, 0);
     }
-  }, [loadStage]);
+  }, [jobId, loadStage]);
 
-  // Tell the page when a move changed the per-stage totals, so its header stays in step.
+  // Tell the page when a move changed the per-stage totals, so the numbers above the board stay right.
   const reported = useRef(counts);
   useEffect(() => {
     const totals = Object.fromEntries(STAGES.map((stage) => [stage, columns[stage].total])) as Record<Stage, number>;
@@ -86,6 +112,33 @@ export function Board({
       onCountsChange(totals);
     }
   }, [columns, onCountsChange]);
+
+  // A move made in the side panel: the API already has it, so only the local columns follow.
+  const lastSeq = useRef(0);
+  useEffect(() => {
+    if (!externalMove || externalMove.seq === lastSeq.current) {
+      return;
+    }
+    lastSeq.current = externalMove.seq;
+    const { id, from, to } = externalMove;
+    setColumns((current) => {
+      const card = current[from].items.find((item) => item.id === id) ?? current[to].items.find((item) => item.id === id);
+      const alreadyThere = current[to].items.some((item) => item.id === id);
+      return {
+        ...current,
+        [from]: {
+          ...current[from],
+          items: current[from].items.filter((item) => item.id !== id),
+          total: from === to || alreadyThere ? current[from].total : Math.max(0, current[from].total - 1),
+        },
+        [to]: {
+          ...current[to],
+          items: card && !alreadyThere ? [{ ...card, stage: to }, ...current[to].items] : current[to].items,
+          total: from === to || alreadyThere ? current[to].total : current[to].total + 1,
+        },
+      };
+    });
+  }, [externalMove]);
 
   async function move(applicationId: string, from: Stage, to: Stage) {
     if (from === to) {
@@ -131,18 +184,46 @@ export function Board({
     }
   }
 
+  const needle = filter.trim().toLowerCase();
+  const visible = useMemo(() => {
+    const result = {} as Record<Stage, ApplicationSummary[]>;
+    for (const stage of STAGES) {
+      result[stage] =
+        needle === ""
+          ? columns[stage].items
+          : columns[stage].items.filter(
+              (item) =>
+                item.candidate_name.toLowerCase().includes(needle) ||
+                item.candidate_email.toLowerCase().includes(needle) ||
+                item.job_title.toLowerCase().includes(needle),
+            );
+    }
+    return result;
+  }, [columns, needle]);
+
+  function onCardKey(event: KeyboardEvent, item: ApplicationSummary, stage: Stage) {
+    if (event.key === "[" || event.key === "]") {
+      const target = neighbour(stage, event.key === "[" ? -1 : 1);
+      if (target) {
+        event.preventDefault();
+        void move(item.id, stage, target);
+      }
+    }
+  }
+
   return (
     <div className="board-scroll">
       <div className="board" role="list" aria-label="Applications by stage">
         {STAGES.map((stage) => {
           const column = columns[stage];
+          const style = { "--col": `var(--st-${stage})`, "--col-dot": `var(--st-${stage}-dot)` } as CSSProperties;
           return (
             <section
               key={stage}
               role="listitem"
               aria-label={`${STAGE_LABEL[stage]}, ${column.total} applications`}
               className={`column ${over === stage && dragging && dragging.from !== stage ? "over" : ""}`}
-              style={{ "--col": STAGE_COLOR[stage] } as React.CSSProperties}
+              style={style}
               onDragOver={(event) => {
                 if (dragging) {
                   event.preventDefault();
@@ -165,14 +246,14 @@ export function Board({
               }}
             >
               <div className="column-head">
-                <h3 title={STAGE_BLURB[stage]}>{STAGE_LABEL[stage]}</h3>
+                <h3>{STAGE_LABEL[stage]}</h3>
                 <span className="count tnum">{column.total}</span>
               </div>
               <div className="column-body">
                 {column.loading && column.items.length === 0 ? (
                   <>
-                    <Skeleton height={92} />
-                    <Skeleton height={92} />
+                    <Skeleton height={88} />
+                    <Skeleton height={88} />
                   </>
                 ) : column.error ? (
                   <div className="stack tight" style={{ padding: 8 }}>
@@ -183,61 +264,72 @@ export function Board({
                       Retry
                     </Button>
                   </div>
-                ) : column.items.length === 0 ? (
-                  <p className="empty-col">Nothing in {STAGE_LABEL[stage].toLowerCase()}. Drop a card here.</p>
+                ) : visible[stage].length === 0 ? (
+                  <p className="empty-col">
+                    {needle ? "No matches here." : `Nothing in ${STAGE_LABEL[stage].toLowerCase()}. Drop a card here.`}
+                  </p>
                 ) : (
-                  column.items.map((item) => (
-                    <article
-                      key={item.id}
-                      className={`app-card ${dragging?.id === item.id ? "dragging" : ""} ${saving.has(item.id) ? "saving" : ""}`}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData("text/plain", item.id);
-                        setDragging({ id: item.id, from: stage });
-                      }}
-                      onDragEnd={() => {
-                        setDragging(null);
-                        setOver(null);
-                      }}
-                    >
-                      <div className="row" style={{ alignItems: "flex-start", gap: 10 }}>
-                        <Avatar name={item.candidate_name} size="sm" />
-                        <div className="grow">
-                          <Link href={`/applications/${item.id}`} className="name truncate" style={{ display: "block" }}>
-                            {item.candidate_name}
-                          </Link>
-                          <p className="small subtle truncate" title={item.candidate_email}>
-                            {item.candidate_email}
-                          </p>
+                  visible[stage].map((item) => {
+                    const previous = neighbour(stage, -1);
+                    const next = neighbour(stage, 1);
+                    return (
+                      <article
+                        key={item.id}
+                        className={`app-card ${dragging?.id === item.id ? "dragging" : ""} ${saving.has(item.id) ? "saving" : ""}`}
+                        aria-current={selectedId === item.id ? "true" : undefined}
+                        draggable
+                        onKeyDown={(event) => onCardKey(event, item, stage)}
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = "move";
+                          event.dataTransfer.setData("text/plain", item.id);
+                          setDragging({ id: item.id, from: stage });
+                        }}
+                        onDragEnd={() => {
+                          setDragging(null);
+                          setOver(null);
+                        }}
+                      >
+                        <button className="card-open" onClick={() => onOpen(item.id)}>
+                          <Avatar name={item.candidate_name} size="sm" />
+                          <span className="grow">
+                            <span className="name" style={{ display: "block" }}>
+                              {item.candidate_name}
+                            </span>
+                            <span className="small subtle truncate" style={{ display: "block" }}>
+                              {jobId ? item.candidate_email : item.job_title}
+                            </span>
+                          </span>
+                        </button>
+                        <div className="row between">
+                          <span className="small subtle">{timeAgo(item.created_at)}</span>
+                          {saving.has(item.id) ? (
+                            <span className="spinner" role="status" aria-label="Saving" />
+                          ) : (
+                            <span className="move">
+                              <button
+                                className="btn ghost icon sm"
+                                disabled={!previous}
+                                onClick={() => previous && void move(item.id, stage, previous)}
+                                aria-label={previous ? `Move ${item.candidate_name} back to ${STAGE_LABEL[previous]}` : "Already first stage"}
+                              >
+                                <Icon name="chevronLeft" size={16} strokeWidth={2.4} />
+                              </button>
+                              <button
+                                className="btn ghost icon sm"
+                                disabled={!next}
+                                onClick={() => next && void move(item.id, stage, next)}
+                                aria-label={next ? `Move ${item.candidate_name} forward to ${STAGE_LABEL[next]}` : "Already last stage"}
+                              >
+                                <Icon name="chevronRight" size={16} strokeWidth={2.4} />
+                              </button>
+                            </span>
+                          )}
                         </div>
-                      </div>
-                      <div className="row between">
-                        <span className="small subtle">Applied {timeAgo(item.created_at)}</span>
-                        {saving.has(item.id) ? <span className="spinner" role="status" aria-label="Saving" /> : null}
-                      </div>
-                      <div>
-                        <label className="sr-only" htmlFor={`move-${item.id}`}>
-                          Move {item.candidate_name} to stage
-                        </label>
-                        <select
-                          id={`move-${item.id}`}
-                          className="select sm"
-                          value={item.stage}
-                          onChange={(event) => void move(item.id, stage, event.target.value as Stage)}
-                          disabled={saving.has(item.id)}
-                        >
-                          {STAGES.map((option) => (
-                            <option key={option} value={option}>
-                              {option === stage ? `Stage: ${STAGE_LABEL[option]}` : `Move to ${STAGE_LABEL[option]}`}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </article>
-                  ))
+                      </article>
+                    );
+                  })
                 )}
-                {column.items.length > 0 && column.items.length < column.total ? (
+                {!needle && column.items.length > 0 && column.items.length < column.total ? (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -252,10 +344,6 @@ export function Board({
           );
         })}
       </div>
-      <p className="small subtle row" style={{ marginTop: 10, gap: 6 }}>
-        <Icon name="grip" size={14} />
-        Drag a card to another column, or use the menu on a card to move it.
-      </p>
     </div>
   );
 }

@@ -123,6 +123,25 @@ const PATHS = {
     </>
   ),
   grip: <path d="M9 6v.01M9 12v.01M9 18v.01M15 6v.01M15 12v.01M15 18v.01" />,
+  command: (
+    <path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z" />
+  ),
+  keyboard: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7 14h10" />
+    </>
+  ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  rocket: (
+    <>
+      <path d="M12 15c-2-1-3-2-4-4 2-5 6-8 11-8 0 5-3 9-7 12Z" />
+      <circle cx="15" cy="9" r="1.4" />
+      <path d="M8 11c-2 0-4 1-5 3 2 0 3 0 4 1M13 16c0 2-1 4-3 5 0-1 0-2-1-4" />
+    </>
+  ),
+  arrowUpRight: <path d="M7 17 17 7M8 7h9v9" />,
+  sliders: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
@@ -146,12 +165,13 @@ export function Icon({ name, size = 18, strokeWidth = 1.8 }: { name: IconName; s
   );
 }
 
-// The TalentTrack mark: a white T on a blue rounded square.
+// The TalentTrack mark: a bold ink T on a yellow rounded square, with a small blue dot for the candidate.
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="#2563eb" />
-      <path d="M9.5 10.5h13M16 10.5v12" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
+      <rect width="32" height="32" rx="10" fill="#ffd84d" />
+      <path d="M9 10.5h14M16 10.5V23" fill="none" stroke="#191919" strokeWidth="3.6" strokeLinecap="round" />
+      <circle cx="24.5" cy="23.5" r="3" fill="#1558f0" />
     </svg>
   );
 }

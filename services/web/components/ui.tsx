@@ -277,3 +277,9 @@ export function Pager({
     </div>
   );
 }
+
+/* ---------- Keyboard hint ---------- */
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="kbd">{children}</kbd>;
+}

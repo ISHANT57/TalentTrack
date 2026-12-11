@@ -83,6 +83,8 @@ export interface Stats {
   candidates: number;
   applications: number;
   stages: Record<Stage, number>;
+  slots: number;
+  interviews: number;
   upcoming_interviews: {
     id: string;
     application_id: string;

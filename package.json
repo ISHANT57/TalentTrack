@@ -17,15 +17,19 @@
     "seed": "node db/seed.ts",
     "seed:demo": "node db/demo.ts",
     "create-user": "node db/create-user.ts",
+    "backup": "node db/backup.ts",
+    "restore": "node db/restore.ts",
     "db:push": "pnpm migrate"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
+    "@talenttrack/shared": "workspace:*",
     "next": "16.3.5",
+    "node-pg-migrate": "9.0.0",
+    "pg": "8.23.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "pg": "8.23.0",
-    "node-pg-migrate": "9.0.0",
-    "@talenttrack/shared": "workspace:*"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

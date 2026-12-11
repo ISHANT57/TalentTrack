@@ -29,6 +29,10 @@ services:
       # How core reaches the other two services, from .env like the rest.
       SCHEDULING_URL: ${SCHEDULING_URL:-http://scheduling:3002}
       NOTIFY_URL: ${NOTIFY_URL:-}
+      # Rate limits (see .env.example). Unset means the defaults in the code.
+      LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-}
+      LOGIN_LOCKOUT_SECONDS: ${LOGIN_LOCKOUT_SECONDS:-}
+      PUBLIC_APPLY_PER_HOUR: ${PUBLIC_APPLY_PER_HOUR:-}
       # OpenTelemetry exporter settings, passed through
       # when set. An external grader sets both to receive traces.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

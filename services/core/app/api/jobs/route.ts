@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool } from "@talenttrack/shared";
+import { EDITORS, caller, forbidUnless } from "../../../src/access";
+import { recordAudit } from "../../../src/audit";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -53,6 +55,10 @@ interface CreateJobBody {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  const forbidden = forbidUnless(request, EDITORS);
+  if (forbidden) {
+    return forbidden;
+  }
   const companyId = request.headers.get("x-auth-company-id");
   const body = (await request.json().catch(() => ({}))) as CreateJobBody;
   const { title, description, status, headcount } = body;
@@ -76,5 +82,15 @@ export async function POST(request: Request): Promise<NextResponse> {
       typeof headcount === "number" ? headcount : null,
     ],
   );
-  return NextResponse.json(result.rows[0], { status: 201 });
+  const job = result.rows[0];
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "job.create",
+    entityType: "job",
+    entityId: job.id,
+    details: { title: job.title, status: job.status },
+  });
+  return NextResponse.json(job, { status: 201 });
 }

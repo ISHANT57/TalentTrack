@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { pool } from "@talenttrack/shared";
 import { isUuid, notFound, pagination, validation } from "../../../../../src/http";
+import { caller } from "../../../../../src/access";
+import { recordAudit } from "../../../../../src/audit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -75,5 +77,15 @@ export async function POST(request: Request, { params }: RouteParams): Promise<N
      RETURNING id, job_id, interviewer_id, starts_at, ends_at, capacity`,
     [companyId, id, interviewerId, start.toISOString(), end.toISOString(), capacity],
   );
-  return NextResponse.json({ ...result.rows[0], booked: 0 }, { status: 201 });
+  const slot = result.rows[0];
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "slot.create",
+    entityType: "job",
+    entityId: id,
+    details: { slot_id: slot.id, starts_at: slot.starts_at, capacity: slot.capacity },
+  });
+  return NextResponse.json({ ...slot, booked: 0 }, { status: 201 });
 }

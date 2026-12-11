@@ -3,6 +3,8 @@ import { pool } from "@talenttrack/shared";
 import { bookInterview } from "../../../../../../../src/modules/scheduling";
 import { createDelivery } from "../../../../../../../src/modules/notifications";
 import { errorResponse, isUuid, notFound, validation } from "../../../../../src/http";
+import { EDITORS, caller, forbidUnless } from "../../../../../src/access";
+import { recordAudit } from "../../../../../src/audit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -60,6 +62,10 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Ne
 // Book the application into one of its job's slots. The slot must belong to the same company and job,
 // so a slot of another company or another job looks like a slot that does not exist.
 export async function POST(request: Request, { params }: RouteParams): Promise<NextResponse> {
+  const forbidden = forbidUnless(request, EDITORS);
+  if (forbidden) {
+    return forbidden;
+  }
   const { id } = await params;
   const companyId = request.headers.get("x-auth-company-id");
   const body = ((await request.json().catch(() => null)) ?? {}) as BookBody;
@@ -113,6 +119,16 @@ export async function POST(request: Request, { params }: RouteParams): Promise<N
   } catch {
     // Intentionally ignored.
   }
+
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "interview.book",
+    entityType: "application",
+    entityId: id,
+    details: { slot_id, starts_at: slot.rows[0].starts_at },
+  });
 
   return NextResponse.json(
     { ...booked.interview, starts_at: slot.rows[0].starts_at, ends_at: slot.rows[0].ends_at },

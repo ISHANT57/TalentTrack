@@ -6,6 +6,8 @@ import {
   listTags,
   normalizeTag,
 } from "../../../../../../../src/modules/candidates";
+import { EDITORS, caller, forbidUnless } from "../../../../../src/access";
+import { recordAudit } from "../../../../../src/audit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -34,6 +36,10 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Ne
 }
 
 export async function POST(request: Request, { params }: RouteParams): Promise<NextResponse> {
+  const forbidden = forbidUnless(request, EDITORS);
+  if (forbidden) {
+    return forbidden;
+  }
   const { id } = await params;
   const companyId = request.headers.get("x-auth-company-id");
   // A JSON body of literally `null` parses fine, so fall back to {} for it too.
@@ -57,5 +63,14 @@ export async function POST(request: Request, { params }: RouteParams): Promise<N
   }
 
   await addTag(id, companyId, normalized);
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "candidate.tag_add",
+    entityType: "candidate",
+    entityId: id,
+    details: { tag: normalized },
+  });
   return NextResponse.json({ tag: normalized }, { status: 201 });
 }

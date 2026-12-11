@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool } from "@talenttrack/shared";
+import { EDITORS, caller, forbidUnless } from "../../../../src/access";
+import { recordAudit } from "../../../../src/audit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -57,6 +59,10 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Ne
 }
 
 export async function PATCH(request: Request, { params }: RouteParams): Promise<NextResponse> {
+  const forbidden = forbidUnless(request, EDITORS);
+  if (forbidden) {
+    return forbidden;
+  }
   const { id } = await params;
   const companyId = request.headers.get("x-auth-company-id");
 
@@ -91,5 +97,14 @@ export async function PATCH(request: Request, { params }: RouteParams): Promise<
     return notFound();
   }
 
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "job.update_status",
+    entityType: "job",
+    entityId: job.id,
+    details: { status: job.status },
+  });
   return NextResponse.json(job);
 }

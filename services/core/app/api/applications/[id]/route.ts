@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool } from "@talenttrack/shared";
+import { EDITORS, caller, forbidUnless } from "../../../../src/access";
+import { recordAudit } from "../../../../src/audit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -45,6 +47,10 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Ne
 const STAGES = ["applied", "screening", "interview", "offer", "hired", "rejected"];
 
 export async function PATCH(request: Request, { params }: RouteParams): Promise<NextResponse> {
+  const forbidden = forbidUnless(request, EDITORS);
+  if (forbidden) {
+    return forbidden;
+  }
   const { id } = await params;
   const companyId = request.headers.get("x-auth-company-id");
   const body = (await request.json().catch(() => ({}))) as PatchBody;
@@ -73,19 +79,39 @@ export async function PATCH(request: Request, { params }: RouteParams): Promise<
     );
   }
 
+  // The CTE reads the stage before the update (locking the row), so the audit log can say
+  // which stage the application moved from.
   const result = await pool.query(
-    `UPDATE applications SET stage = $1, updated_at = now()
-     WHERE id = $2 AND company_id = $3
-     RETURNING id, candidate_id, job_id, stage, created_at, updated_at`,
+    `WITH previous AS (
+       SELECT id, stage FROM applications WHERE id = $2 AND company_id = $3 FOR UPDATE
+     )
+     UPDATE applications a SET stage = $1, updated_at = now()
+     FROM previous
+     WHERE a.id = previous.id
+     RETURNING a.id, a.candidate_id, a.job_id, a.stage, a.created_at, a.updated_at,
+               previous.stage AS previous_stage`,
     [stage, id, companyId],
   );
-  const application = result.rows[0];
+  const row = result.rows[0];
 
-  if (!application) {
+  if (!row) {
     return NextResponse.json(
       { error: { code: "NOT_FOUND", message: "application not found" } },
       { status: 404 },
     );
+  }
+
+  const { previous_stage: previousStage, ...application } = row;
+  if (previousStage !== application.stage) {
+    const who = caller(request);
+    await recordAudit({
+      companyId: who.companyId,
+      actorId: who.userId,
+      action: "application.stage_change",
+      entityType: "application",
+      entityId: application.id,
+      details: { from: previousStage, to: application.stage },
+    });
   }
 
   return NextResponse.json(application);

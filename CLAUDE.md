@@ -23,7 +23,9 @@ The compose image is built from source, so rebuild (`docker compose up -d --buil
 
 ## Checks
 
-`pnpm test` (vitest, Supertest against the running stack, one file at a time because they share a database), `pnpm lint`, `pnpm typecheck`. `tests/backup-restore.test.ts` needs `make` and fails without it.
+`pnpm test` (vitest, Supertest against the running stack, one file at a time because they share a database), `pnpm lint`, `pnpm typecheck`. If another project holds port 3000, run the stack with `PORT=3100` and the tests with `TEST_CORE_URL=http://localhost:3100`.
+
+Backups: `pnpm backup` writes `backups/<timestamp>.sql`, `pnpm restore backups/<file>.sql` restores it in one transaction (`make backup` / `make restore FILE=...` call the same scripts).
 
 For the web app, `cd services/web && pnpm build` must pass; it also type-checks.
 
@@ -41,7 +43,8 @@ For the web app, `cd services/web && pnpm build` must pass; it also type-checks.
 
 - Raw `pg` with `$1, $2` parameters. No ORM and never build SQL from user input.
 - Every query on a company table filters on the caller's `company_id` (core gets it from the `x-auth-company-id` header). Another company's row must look like it does not exist: 404.
-- Errors are `{"error": {"code", "message"}}`. Codes: UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, VALIDATION, CONFLICT, INTERNAL. A bad client request is a 4xx, never a 5xx (check malformed UUIDs and negative `limit`/`offset`).
+- Errors are `{"error": {"code", "message"}}`. Codes: UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, VALIDATION, CONFLICT, RATE_LIMITED, AI_UNAVAILABLE, AI_ERROR, INTERNAL. A bad client request is a 4xx, never a 5xx (check malformed UUIDs and negative `limit`/`offset`).
+- Every write route checks the role with `forbidUnless(request, EDITORS)` from `services/core/src/access.ts` (interviewers may only write notes and slots) and records what it did with `recordAudit` from `services/core/src/audit.ts`.
 - Create endpoints return 201. Lists take `?limit=&offset=` (default 50, max 200).
 - Imports inside `services/core` never use a `.js` extension.
 - A new migration is a pair of files named by UTC time, for example `20261012093000000_add-x.up.sql` and `.down.sql`. Never edit a migration that already ran.
@@ -53,7 +56,6 @@ For the web app, `cd services/web && pnpm build` must pass; it also type-checks.
 
 ## Known limitations
 
-- `make backup` and `make restore` print "not implemented" and exit 1.
 - `make boundaries` fails on `src/lib/internal-http.ts` (the `no-orphans` rule).
 - The seed data uses names like "Job 7" and "Candidate 12"; `pnpm seed:demo` replaces them for demos.
 - Running the tests leaves jobs, candidates and notes behind. `docker compose down -v` and a reseed gives a clean demo database.

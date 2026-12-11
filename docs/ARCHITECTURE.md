@@ -35,11 +35,35 @@ svc-core calls the other services over HTTP through `src/lib/internal-http.ts`, 
 
 `services/core/proxy.ts` checks the token for every `/api/*` request. It passes the claims to the route as the request headers `x-auth-sub`, `x-auth-company-id` and `x-auth-role`, and answers `401 UNAUTHENTICATED` when the token is missing or invalid.
 
+### Roles
+
+| Role | May |
+| --- | --- |
+| `admin` | everything, including `GET /api/audit` |
+| `recruiter` | everything except the audit log |
+| `interviewer` | read everything in the company, write notes, offer interview slots |
+
+Creating or closing jobs, creating candidates, adding or removing tags, moving an application's stage, booking interviews and analysing resumes need `admin` or `recruiter`; anyone else gets `403 FORBIDDEN`. The check lives in `services/core/src/access.ts`.
+
+### Audit log
+
+Every change above, plus sign-ins and public applications, writes a row to `audit_log` (`services/core/src/audit.ts`): who, what action, which entity, and details such as a stage's `from` and `to`. Writing it is best effort: a failed audit write is logged and does not fail the request.
+
+### Rate limits
+
+Counters live in the `rate_limits` table, so every instance of core shares them (`services/core/src/rate-limit.ts`). The client address is the first `X-Forwarded-For` entry, which Vercel sets.
+
+- Sign-in: after `LOGIN_MAX_FAILURES` (10) failed attempts for one address and email, every attempt is refused for `LOGIN_LOCKOUT_SECONDS` (900), even with the right password. A successful sign-in clears the count.
+- Public apply: `PUBLIC_APPLY_PER_HOUR` (20) applications per address per hour.
+- AI requests: `AI_REQUESTS_PER_HOUR` (60) per company.
+
+A refused request is `429 RATE_LIMITED` with a `Retry-After` header in seconds.
+
 ## HTTP surface
 
 Paginated lists take `?limit=&offset=`. `limit` defaults to `50`, and the maximum is `200`.
 
-Every error body is `{ "error": { "code", "message" } }`. `code` is one of `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT` and `INTERNAL`.
+Every error body is `{ "error": { "code", "message" } }`. `code` is one of `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `RATE_LIMITED`, `AI_UNAVAILABLE`, `AI_ERROR` and `INTERNAL`.
 
 ### svc-core (`3000`, host port `$PORT`)
 
@@ -72,7 +96,8 @@ Every error body is `{ "error": { "code", "message" } }`. `code` is one of `UNAU
 | POST | `/api/applications/:id/interviews` | `{slot_id}` | `201`, the interview, and an `interview_confirmation` notification for the candidate; `404` for a slot of another company or another job, `409 CONFLICT` when the slot is full or already booked by this application |
 | GET | `/public/jobs` | paginated, no token | every open job of every company with `company_name` |
 | GET | `/public/jobs/:id` | no token | one open job; `404` for a closed, unknown or malformed id |
-| POST | `/public/apply` | `{job_id, name, email, resume_text?}`, no token | `201`, the application |
+| GET | `/api/audit` | paginated, `?entity_type=`, `?entity_id=`, `?action=`; admins only | the company's audit log, newest first, each entry with `actor_email` |
+| POST | `/public/apply` | `{job_id, name, email, resume_text?}`, no token, rate limited | `201`, the application; `404` for an unknown or malformed job id, `409 CONFLICT` for a closed job, `400` for an invalid email or a resume over 50,000 characters |
 
 An application's stage is one of `applied`, `screening`, `interview`, `offer`, `hired` and `rejected`.
 

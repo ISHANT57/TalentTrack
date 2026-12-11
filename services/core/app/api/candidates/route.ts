@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createCandidate, listCandidates } from "../../../../../src/modules/candidates";
+import { EDITORS, caller, forbidUnless } from "../../../src/access";
+import { recordAudit } from "../../../src/audit";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -27,6 +29,10 @@ interface CreateCandidateBody {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  const forbidden = forbidUnless(request, EDITORS);
+  if (forbidden) {
+    return forbidden;
+  }
   const companyId = request.headers.get("x-auth-company-id");
   const body = (await request.json().catch(() => ({}))) as CreateCandidateBody;
   const { name, email, resume_text } = body;
@@ -44,5 +50,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     email,
     typeof resume_text === "string" ? resume_text : null,
   );
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "candidate.create",
+    entityType: "candidate",
+    entityId: candidate.id,
+    details: { name: candidate.name },
+  });
   return NextResponse.json(candidate, { status: 201 });
 }

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool } from "@talenttrack/shared";
+import { caller } from "../../../../../src/access";
+import { recordAudit } from "../../../../../src/audit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -89,5 +91,15 @@ export async function POST(request: Request, { params }: RouteParams): Promise<N
      RETURNING id, application_id, author_id, body, created_at`,
     [companyId, id, authorId, body],
   );
-  return NextResponse.json(result.rows[0], { status: 201 });
+  const note = result.rows[0];
+  const who = caller(request);
+  await recordAudit({
+    companyId: who.companyId,
+    actorId: who.userId,
+    action: "note.create",
+    entityType: "application",
+    entityId: id,
+    details: { note_id: note.id },
+  });
+  return NextResponse.json(note, { status: 201 });
 }

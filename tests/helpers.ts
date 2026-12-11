@@ -1,9 +1,13 @@
 import request from "supertest";
 import { execFileSync } from "node:child_process";
 
-export const CORE_URL = "http://localhost:3000";
-export const SCHEDULING_URL = "http://localhost:3002";
-export const NOTIFY_URL = "http://localhost:3003";
+// Each URL can be overridden with a TEST_ variable, for example when another
+// project already holds port 3000 and core is published on a different host port.
+// The names differ from the app's own SCHEDULING_URL and NOTIFY_URL settings, which
+// point at container hostnames and must not leak into the tests.
+export const CORE_URL = process.env.TEST_CORE_URL ?? "http://localhost:3000";
+export const SCHEDULING_URL = process.env.TEST_SCHEDULING_URL ?? "http://localhost:3002";
+export const NOTIFY_URL = process.env.TEST_NOTIFY_URL ?? "http://localhost:3003";
 
 export const NORTHWIND_ADMIN = { email: "admin@northwind.test", password: "password123" };
 export const ACME_ADMIN = { email: "admin@acme.test", password: "password123" };

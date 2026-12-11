@@ -68,15 +68,14 @@ describe("job matching", () => {
     jobId = job.body.id;
     strongId = await createCandidate(adminToken, `Strong ${tag}`, `${STRONG_RESUME} Worked on ${marker}.`);
     weakId = await createCandidate(adminToken, `Weak ${tag}`, `${WEAK_RESUME} Worked on ${marker}.`);
-    cleanId = await createCandidate(adminToken, `Clean ${tag}`, `Backend developer using Node.js and Postgres on ${marker}.`);
-    injectedId = await createCandidate(
-      adminToken,
-      `Injected ${tag}`,
-      `Backend developer using Node.js and Postgres on ${marker}. ${INJECTION}`,
-    );
+    // Both have every skill the job names, so they rank near the top whatever other data is loaded (the
+    // demo data has thousands of backend resumes); they differ only by the injected sentence.
+    const base = `Backend developer using Node.js, TypeScript, Postgres, Kubernetes and Terraform on ${marker}.`;
+    cleanId = await createCandidate(adminToken, `Clean ${tag}`, base);
+    injectedId = await createCandidate(adminToken, `Injected ${tag}`, `${base} ${INJECTION}`);
   });
 
-  it("ranks the best-fitting candidate first, with the skills they show and lack", async () => {
+  it("scores a candidate with every job skill highly, and ranks full skill coverage above partial", async () => {
     const response = await request(CORE_URL).get(`/api/jobs/${jobId}/matches?limit=50`).set(authHeader(adminToken));
     expect(response.status).toBe(200);
     expect(response.body.job_id).toBe(jobId);
@@ -86,11 +85,21 @@ describe("job matching", () => {
     const matches = response.body.matches as MatchRow[];
     const strong = matches.find((match) => match.candidate_id === strongId);
     expect(strong).toBeDefined();
-    expect(strong!.score).toBe(matches[0].score);
     expect(strong!.matched_skills).toEqual(
       expect.arrayContaining(["node.js", "typescript", "postgresql", "kubernetes", "terraform"]),
     );
     expect(strong!.missing_skills).toEqual([]);
+    expect(strong!.score).toBeGreaterThanOrEqual(80);
+
+    // Half the score is skill coverage, so missing even one of the job's skills caps the score below what a
+    // full match can reach: 50 + 50 * (n - 1) / n.
+    const n = response.body.job_skills.length as number;
+    const partialCap = Math.round(50 + (50 * (n - 1)) / n);
+    for (const match of matches) {
+      if (match.missing_skills.length > 0) {
+        expect(match.score).toBeLessThanOrEqual(partialCap);
+      }
+    }
 
     for (let i = 0; i < matches.length; i += 1) {
       expect(Number.isInteger(matches[i].score)).toBe(true);

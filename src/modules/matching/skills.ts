@@ -104,12 +104,12 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/#]/g, "\\$&");
 }
 
-// One pattern per skill. A match must not sit inside a longer word, so "java" does not match "javascript"
-// and "ci" does not match "circle".
+// One pattern per skill. A match must not sit inside a longer word, so "java" does not match "javascript",
+// "ci" does not match "circle", and "js" does not match the end of "node.js".
 const MATCHERS = SKILLS.map((skill) => ({
   name: skill.name,
   pattern: new RegExp(
-    `(?<![a-z0-9])(?:${skill.aliases.map(escapeRegExp).join("|")})(?![a-z0-9+#])`,
+    `(?<![a-z0-9.])(?:${skill.aliases.map(escapeRegExp).join("|")})(?![a-z0-9+#])`,
     "i",
   ),
 }));

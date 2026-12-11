@@ -7,6 +7,7 @@ import { formatDate, timeAgo } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import type { ApplicationSummary, Candidate } from "@/lib/types";
 import { useEscape } from "@/lib/useEscape";
+import { AiProfile, AskAi } from "./AiPanels";
 import { Icon } from "./Icon";
 import { useToast } from "./Toast";
 import { Avatar, Button, EmptyState, ErrorState, Skeleton, StageBadge } from "./ui";
@@ -70,7 +71,9 @@ export function CandidatePanel({ id, onClose }: { id: string; onClose: () => voi
 
       <div className="panel-body">
         <Applications candidateId={candidate.id} />
+        <AiProfile candidateId={candidate.id} />
         <Tags candidateId={candidate.id} />
+        <AskAi candidateId={candidate.id} compact />
         <h3 className="section-title">Resume</h3>
         {candidate.resume_text && candidate.resume_text.trim().length > 0 ? (
           <p className="resume">{candidate.resume_text}</p>

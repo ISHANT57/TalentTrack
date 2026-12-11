@@ -33,6 +33,11 @@ services:
       LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-}
       LOGIN_LOCKOUT_SECONDS: ${LOGIN_LOCKOUT_SECONDS:-}
       PUBLIC_APPLY_PER_HOUR: ${PUBLIC_APPLY_PER_HOUR:-}
+      # AI features (see .env.example). Empty means AI is off and the fallbacks run.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_AUTH_TOKEN: ${ANTHROPIC_AUTH_TOKEN:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      AI_REQUESTS_PER_HOUR: ${AI_REQUESTS_PER_HOUR:-}
       # OpenTelemetry exporter settings, passed through
       # when set. An external grader sets both to receive traces.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

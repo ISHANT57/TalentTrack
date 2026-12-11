@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 
 const PATHS = {
+  sparkle: (
+    <>
+      <path d="M12 3.5 13.9 9a2 2 0 0 0 1.2 1.2l5.4 1.8-5.4 1.8a2 2 0 0 0-1.2 1.2L12 20.5l-1.9-5.5a2 2 0 0 0-1.2-1.2L3.5 12l5.4-1.8A2 2 0 0 0 10.1 9Z" />
+      <path d="M19 3v3M17.5 4.5h3" />
+    </>
+  ),
   home: (
     <>
       <path d="M3 10.5 12 3l9 7.5" />

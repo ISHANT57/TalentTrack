@@ -34,7 +34,7 @@ For the web app, `cd services/web && pnpm build` must pass; it also type-checks.
 - `services/web` - TalentTrack frontend (3001). `app/(app)/**` pages behind sign in, `app/careers/**` public pages, `app/api/**` and `app/public/**` proxy to core, `proxy.ts` is the page guard, `components/` shared UI, `lib/` client and server helpers, `app/globals.css` the design tokens.
 - `services/core` - svc-core (3000), the only service the web app calls. Routes are `app/**/route.ts`, `proxy.ts` checks the JWT, `src/http.ts` holds small shared helpers (UUID check, error helpers, pagination).
 - `services/scheduling` (3002), `services/notify` (3003) - internal, no token.
-- `src/modules/` - domain code core imports: `candidates`, `scheduling`, `notifications`. Import only a module's `index.ts`.
+- `src/modules/` - domain code core imports: `candidates`, `scheduling`, `notifications`, `matching` (embeddings, skills, profiles, job matches, assistant context) and `ai` (Claude calls). Import only a module's `index.ts`. See "AI features" in `docs/ARCHITECTURE.md`; match scores are computed in code and must never come from the model.
 - `packages/shared/src` - config, pg pool, password hashing, JWT.
 - `migrations/` (node-pg-migrate SQL pairs), `db/` (migrate, seed, demo).
 - `tests/` - API tests. `docs/` - architecture, design system, deploy guide, original course briefs.

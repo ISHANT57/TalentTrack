@@ -110,8 +110,8 @@ describe("public apply limits and validation", () => {
 
   it("refuses with 429 once an address has used up its hourly applications", async () => {
     const ip = address();
-    // Fill the window as if 20 applications had already come from this address.
-    queryDb(`INSERT INTO rate_limits (key, window_start, count) VALUES ('apply:${ip}', now(), 20)`);
+    // Fill the window far past any configured hourly limit, as if this address had already sent that many.
+    queryDb(`INSERT INTO rate_limits (key, window_start, count) VALUES ('apply:${ip}', now(), 1000000)`);
     const response = await apply(ip, { job_id: openJobId, name: "A", email: "a@example.test" });
     expect(response.status).toBe(429);
     expect(response.body.error.code).toBe("RATE_LIMITED");

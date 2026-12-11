@@ -106,3 +106,50 @@ export interface Stats {
 export interface PublicJob extends Job {
   company_name: string;
 }
+
+export interface Match {
+  candidate_id: string;
+  name: string;
+  email: string;
+  score: number;
+  similarity: number;
+  matched_skills: string[];
+  missing_skills: string[];
+  application_id: string | null;
+  stage: Stage | null;
+}
+
+export interface JobMatches {
+  job_id: string;
+  job_title: string;
+  job_skills: string[];
+  method: string;
+  matches: Match[];
+}
+
+export interface CandidateProfile {
+  candidate_id: string;
+  headline: string;
+  summary: string;
+  skills: string[];
+  years_experience: number | null;
+  source: "claude" | "heuristic";
+  model: string | null;
+  analyzed_at: string;
+  fallback_reason?: string | null;
+}
+
+export interface AiStatus {
+  llm_configured: boolean;
+  model: string | null;
+  resume_analysis: string;
+  assistant: boolean;
+  matching: string;
+}
+
+export interface AskAnswer {
+  answer: string;
+  model: string;
+  job_id: string | null;
+  candidate_id: string | null;
+}

@@ -59,6 +59,17 @@ Counters live in the `rate_limits` table, so every instance of core shares them 
 
 A refused request is `429 RATE_LIMITED` with a `Retry-After` header in seconds.
 
+## AI features
+
+Two modules hold the AI code: `src/modules/matching` (embeddings, skills, profiles, matching, the assistant's context) and `src/modules/ai` (the Claude calls).
+
+- **Matching** (`GET /api/jobs/:id/matches`) needs no provider and costs nothing per call. Each resume and job description is turned into a 512-dimension vector by feature hashing (words, word pairs and named skills, log-weighted) and stored with pgvector in `candidate_embeddings` and `job_embeddings`. A vector is rebuilt only when its text changes (`source_hash`). The score is half vector similarity and half the share of the job's named skills the candidate shows, computed in code. No language model takes part, so instructions written into a resume cannot change a score. Search is exact within one company, which is fast for thousands of candidates and never drops a good match the way a filtered approximate index can.
+- **Resume analysis** (`POST /api/candidates/:id/analyze`) asks Claude (`claude-opus-5-5`, structured output, low effort) for a headline, summary, skills and years of experience. The resume is passed as untrusted data, and the result is cleaned before it is stored (`normalizeFacts`). Without `ANTHROPIC_API_KEY`, or when the model declines, the built-in skill extractor does the job and drops lines that try to instruct or rate (`heuristicProfile`).
+- **Assistant** (`POST /api/ai/ask`) answers a question from the company's own data: its pipeline, plus one job with its top matches and/or one candidate with profile, applications, resume excerpt and recent notes. Resumes and notes are marked untrusted in the prompt, and match scores are given as final. It needs `ANTHROPIC_API_KEY`.
+- Both Claude calls set the server-side fallback beta (`fallbacks: "default"`): if the model declines on a policy ground, the API retries on a fallback model in the same call, and `model` in the answer names the model that answered. Each company gets `AI_REQUESTS_PER_HOUR` Claude calls, and every call is in the audit log.
+
+The seed includes a resume with a planted prompt injection. `tests/ai-matching.test.ts` checks that it neither raises a match score nor reaches a stored profile.
+
 ## HTTP surface
 
 Paginated lists take `?limit=&offset=`. `limit` defaults to `50`, and the maximum is `200`.
@@ -97,6 +108,11 @@ Every error body is `{ "error": { "code", "message" } }`. `code` is one of `UNAU
 | GET | `/public/jobs` | paginated, no token | every open job of every company with `company_name` |
 | GET | `/public/jobs/:id` | no token | one open job; `404` for a closed, unknown or malformed id |
 | GET | `/api/audit` | paginated, `?entity_type=`, `?entity_id=`, `?action=`; admins only | the company's audit log, newest first, each entry with `actor_email` |
+| GET | `/api/jobs/:id/matches` | `?limit=` (default 20, max 50) | `{job_id, job_title, job_skills, method, matches}`; each match has `score` (0 to 100), `similarity`, `matched_skills`, `missing_skills`, `application_id` and `stage`; `404` for an unknown, malformed or other company's job |
+| POST | `/api/candidates/:id/analyze` | admin or recruiter | the candidate's profile: `headline`, `summary`, `skills`, `years_experience`, `source` (`claude` or `heuristic`), `model`, `fallback_reason` |
+| GET | `/api/candidates/:id/profile` | | the stored profile; `404` "profile not found" before the first analysis |
+| POST | `/api/ai/ask` | `{question, job_id?, candidate_id?}` | `{answer, model, job_id, candidate_id}`; `503 AI_UNAVAILABLE` without a key, `404` for another company's job or candidate, `429` past `AI_REQUESTS_PER_HOUR` |
+| GET | `/api/ai/status` | | which AI features are on: `llm_configured`, `model`, `resume_analysis`, `assistant`, `matching` |
 | POST | `/public/apply` | `{job_id, name, email, resume_text?}`, no token, rate limited | `201`, the application; `404` for an unknown or malformed job id, `409 CONFLICT` for a closed job, `400` for an invalid email or a resume over 50,000 characters |
 
 An application's stage is one of `applied`, `screening`, `interview`, `offer`, `hired` and `rejected`.

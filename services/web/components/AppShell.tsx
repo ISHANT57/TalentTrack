@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; icon: IconName; tone: string; match: (
   { href: "/", label: "Pipeline", icon: "home", tone: "sky", match: (path) => path === "/" },
   { href: "/jobs", label: "Jobs", icon: "briefcase", tone: "yellow", match: (path) => path.startsWith("/jobs") },
   { href: "/candidates", label: "Candidates", icon: "users", tone: "mint", match: (path) => path.startsWith("/candidates") },
+  { href: "/assistant", label: "Assistant", icon: "sparkle", tone: "lilac", match: (path) => path.startsWith("/assistant") },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

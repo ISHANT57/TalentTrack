@@ -8,6 +8,7 @@ import { useQuery } from "@/lib/hooks";
 import { STAGE_LABEL } from "@/lib/stages";
 import { STAGES, type JobDetail, type Slot } from "@/lib/types";
 import { useEscape } from "@/lib/useEscape";
+import { AskAi, BestMatches } from "./AiPanels";
 import { Icon } from "./Icon";
 import { useToast } from "./Toast";
 import { Alert, Button, EmptyState, ErrorState, JobStatus, Modal, Skeleton } from "./ui";
@@ -162,6 +163,8 @@ export function JobPanel({
           </>
         )}
 
+        <BestMatches jobId={job.id} />
+        <AskAi jobId={job.id} compact />
         <Slots jobId={job.id} />
       </div>
     </>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 
 interface RouteParams {
   params: Promise<{ id: string }>;

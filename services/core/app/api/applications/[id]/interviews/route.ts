@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 import { bookInterview } from "../../../../../../../src/modules/scheduling";
 import { createDelivery } from "../../../../../../../src/modules/notifications";
 import { errorResponse, isUuid, notFound, validation } from "../../../../../src/http";

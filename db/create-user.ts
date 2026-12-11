@@ -5,7 +5,7 @@
 //     --company "Your Company" [--role admin|recruiter|interviewer]
 
 import { Client } from "pg";
-import { hashPassword, loadConfig } from "@cps-template/shared";
+import { hashPassword, loadConfig } from "@talenttrack/shared";
 
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);

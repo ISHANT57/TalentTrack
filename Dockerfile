@@ -25,7 +25,7 @@ COPY src src
 COPY db db
 COPY migrations migrations
 
-# @cps-template/shared is consumed via its compiled dist/ output (see its
+# @talenttrack/shared is consumed via its compiled dist/ output (see its
 # package.json), not the raw TS source: Turbopack does not perform
 # TypeScript's NodeNext .js -> .ts specifier remapping for workspace
 # packages, so the referenced-project build has to actually run.

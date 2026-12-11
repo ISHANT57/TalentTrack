@@ -7,7 +7,7 @@
 // It is deterministic: the same seed data always gets the same names.
 
 import { Client } from "pg";
-import { loadConfig } from "@cps-template/shared";
+import { loadConfig } from "@talenttrack/shared";
 
 const ROLES: { title: string; area: string; skills: string }[] = [
   { title: "Senior Backend Engineer", area: "the platform team", skills: "Node.js, TypeScript, Postgres, queues and API design" },

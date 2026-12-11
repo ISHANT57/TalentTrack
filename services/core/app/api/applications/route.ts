@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 import { listInterviewsForApplications } from "../../../../../src/modules/scheduling";
 
 const DEFAULT_LIMIT = 50;

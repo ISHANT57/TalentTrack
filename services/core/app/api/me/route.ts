@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 import { errorResponse } from "../../../src/http";
 
 // The signed-in user, so the frontend can show who is logged in and which company they belong to.

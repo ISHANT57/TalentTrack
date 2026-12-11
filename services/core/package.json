@@ -1,5 +1,5 @@
 {
-  "name": "@cps-template/core",
+  "name": "@talenttrack/core",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,7 +13,7 @@
     "seed:demo": "pnpm --dir ../.. run seed:demo"
   },
   "dependencies": {
-    "@cps-template/shared": "workspace:*",
+    "@talenttrack/shared": "workspace:*",
     "@opentelemetry/auto-instrumentations-node": "0.80.0",
     "@opentelemetry/sdk-node": "0.222.0",
     "next": "16.3.5",

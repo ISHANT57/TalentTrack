@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool, verifyPassword, signToken } from "@cps-template/shared";
+import { pool, verifyPassword, signToken } from "@talenttrack/shared";
 
 interface LoginBody {
   email?: unknown;

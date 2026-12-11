@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 import { pagination } from "../../../src/http";
 
 // The public careers list: every open job with the name of the company that posted it. No token.

@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto";
 import { Client } from "pg";
-import { loadConfig } from "@cps-template/shared";
+import { loadConfig } from "@talenttrack/shared";
 
 // ---------------------------------------------------------------------------
 // Seeded PRNG

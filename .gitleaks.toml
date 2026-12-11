@@ -4,7 +4,7 @@ title = "gitleaks config"
 useDefault = true
 
 [[rules]]
-id = "cps-template-smtp-password"
+id = "talenttrack-smtp-password"
 description = "SMTP_PASSWORD assignment"
 regex = '''(?im)^SMTP_PASSWORD\s*=\s*.+'''
 tags = ["secret", "smtp"]

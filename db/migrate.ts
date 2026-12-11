@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 import { runner } from "node-pg-migrate";
-import { loadConfig } from "@cps-template/shared";
+import { loadConfig } from "@talenttrack/shared";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.resolve(__dirname, "..", "migrations");

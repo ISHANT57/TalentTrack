@@ -166,7 +166,7 @@ importers:
 
   .:
     dependencies:
-      '@cps-template/shared':
+      '@talenttrack/shared':
         specifier: workspace:*
         version: link:packages/shared
       next:
@@ -228,7 +228,7 @@ importers:
 
   services/core:
     dependencies:
-      '@cps-template/shared':
+      '@talenttrack/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@opentelemetry/auto-instrumentations-node':
@@ -256,7 +256,7 @@ importers:
 
   services/notify:
     dependencies:
-      '@cps-template/shared':
+      '@talenttrack/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       next:
@@ -278,7 +278,7 @@ importers:
 
   services/scheduling:
     dependencies:
-      '@cps-template/shared':
+      '@talenttrack/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       next:

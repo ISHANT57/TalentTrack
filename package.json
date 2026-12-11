@@ -1,5 +1,5 @@
 {
-  "name": "cps-template",
+  "name": "talenttrack",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -25,7 +25,7 @@
     "react-dom": "19.3.0",
     "pg": "8.23.0",
     "node-pg-migrate": "9.0.0",
-    "@cps-template/shared": "workspace:*"
+    "@talenttrack/shared": "workspace:*"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

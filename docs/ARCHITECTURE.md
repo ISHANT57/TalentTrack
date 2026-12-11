@@ -1,4 +1,4 @@
-# ARCHITECTURE, cps-template
+# ARCHITECTURE, TalentTrack
 
 Three Node services share one Postgres database, and TalentTrack, a separate Next.js web app in `services/web`, is the frontend that recruiters and candidates use. The web app never touches the database. It only calls svc-core.
 
@@ -23,7 +23,7 @@ svc-core calls the other services over HTTP through `src/lib/internal-http.ts`, 
 
 ## Build and run
 
-- The root `Dockerfile` builds one image, `cps-template-app`, and all three services run it. The `core` service in `docker-compose.yml` builds it, and `scheduling` and `notify` reuse it with `pull_policy: never`. Each service picks its folder with `working_dir`.
+- The root `Dockerfile` builds one image, `talenttrack-app`, and all three services run it. The `core` service in `docker-compose.yml` builds it, and `scheduling` and `notify` reuse it with `pull_policy: never`. Each service picks its folder with `working_dir`.
 - The image runs `pnpm dev`, which starts Next.js in development mode.
 - The Dockerfile copies every workspace `package.json` before `pnpm install`. When you add a workspace package, add its `package.json` to that list.
 - The image compiles `packages/shared` with `tsc -b`, and the services import its compiled `dist/` output.

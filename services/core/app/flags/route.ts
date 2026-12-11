@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 
 // Read from Postgres on every request, with no cache, so a flag changed in the
 // database takes effect without a redeploy. The path is outside /api, so

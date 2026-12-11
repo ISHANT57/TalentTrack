@@ -18,7 +18,7 @@ services:
   core:
     # The one image all three services run (see Dockerfile).
     build: .
-    image: cps-template-app
+    image: talenttrack-app
     working_dir: /repo/services/core
     environment:
       PORT: "3000"
@@ -46,7 +46,7 @@ services:
 
   scheduling:
     # Built by core; never pulled from a registry.
-    image: cps-template-app
+    image: talenttrack-app
     pull_policy: never
     working_dir: /repo/services/scheduling
     environment:
@@ -65,7 +65,7 @@ services:
 
   notify:
     # Built by core; never pulled from a registry.
-    image: cps-template-app
+    image: talenttrack-app
     pull_policy: never
     working_dir: /repo/services/notify
     environment:

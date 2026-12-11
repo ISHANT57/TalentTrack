@@ -1,4 +1,4 @@
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 
 export const MAX_TAG_LENGTH = 30;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

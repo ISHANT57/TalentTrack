@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;

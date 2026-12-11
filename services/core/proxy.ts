@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifyToken } from "@cps-template/shared";
+import { verifyToken } from "@talenttrack/shared";
 
 // Next.js 16 renamed the `middleware.ts` file convention to `proxy.ts`
 // (middleware.ts is deprecated and prints a warning — verified against the
 // installed next@16.3.5 source and its bundled docs, not assumed). Proxy
 // defaults to the Node.js runtime here, not Edge, so importing
-// @cps-template/shared (which transitively touches `pg`) is safe.
+// @talenttrack/shared (which transitively touches `pg`) is safe.
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const authHeader = request.headers.get("authorization");
   const token = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : undefined;

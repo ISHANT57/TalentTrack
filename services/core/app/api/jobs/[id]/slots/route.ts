@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 import { isUuid, notFound, pagination, validation } from "../../../../../src/http";
 
 interface RouteParams {

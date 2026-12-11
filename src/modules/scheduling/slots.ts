@@ -1,4 +1,4 @@
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 
 export interface InterviewSlot {
   id: string;

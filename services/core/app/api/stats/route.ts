@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { pool } from "@cps-template/shared";
+import { pool } from "@talenttrack/shared";
 import { STAGES } from "../../../src/http";
 
 // Everything the dashboard needs in one request, all scoped to the caller's company.

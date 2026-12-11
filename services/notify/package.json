@@ -1,5 +1,5 @@
 {
-  "name": "@cps-template/notify",
+  "name": "@talenttrack/notify",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@cps-template/shared": "workspace:*",
+    "@talenttrack/shared": "workspace:*",
     "next": "16.3.5",
     "react": "19.3.0",
     "react-dom": "19.3.0"
